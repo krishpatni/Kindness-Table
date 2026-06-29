@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Delivery Dashboard – Kindness Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<!-- Leaflet CSS & JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --ink:#0d1f13;--brown:#3d2314;--brown-mid:#5c3d2e;--forest:#1a3d2b;
+  --green:#2d6a4f;--mid:#40916c;--leaf:#74c69d;--pale:#d8f3dc;
+  --cream:#f8f4ec;--warm:#f0e9d6;--sand:#e0d5c0;--orange:#e07b54;
+  --amber:#f4a35a;--white:#fff;--muted:#6b7a6f;--r:16px;
+  --sh:0 8px 32px rgba(13,31,19,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Outfit',sans-serif;background:var(--cream);color:var(--ink);display:flex;min-height:100vh}
+
+/* SIDEBAR */
+.sidebar{width:255px;background:var(--brown);min-height:100vh;padding:26px 18px;display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:100}
+.sb-logo{display:flex;align-items:center;gap:10px;margin-bottom:36px;text-decoration:none}
+.sb-logo-mark{width:40px;height:40px;background:rgba(255,255,255,.12);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.25rem}
+.sb-logo-text{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700;color:#fff}
+.sb-section{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.35);margin:18px 0 6px 12px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:11px;color:rgba(255,255,255,.68);font-size:.88rem;font-weight:500;transition:all .2s;margin-bottom:3px;cursor:pointer;border:none;background:none;width:100%;text-align:left;text-decoration:none}
+.nav-item:hover{background:rgba(255,255,255,.1);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.15);color:#fff;font-weight:600}
+.nav-item .ico{font-size:1.05rem;width:20px;text-align:center}
+.sb-bottom{margin-top:auto}
+.sb-user{background:rgba(255,255,255,.09);border-radius:13px;padding:13px;display:flex;align-items:center;gap:10px}
+.sb-avatar{width:36px;height:36px;background:var(--orange);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.95rem;color:#fff;font-weight:700;flex-shrink:0}
+.sb-user-info p{font-size:.67rem;color:rgba(255,255,255,.5)}
+.sb-user-info strong{font-size:.82rem;color:#fff}
+
+/* MAIN */
+.main{margin-left:255px;flex:1;padding:28px 32px;min-height:100vh}
+.page{display:none}.page.active{display:block}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:14px}
+.topbar-left h1{font-family:'Cormorant Garamond',serif;font-size:1.75rem;color:var(--brown)}
+.topbar-left p{color:var(--muted);font-size:.87rem;margin-top:2px}
+.topbar-right{display:flex;align-items:center;gap:11px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 22px;border-radius:50px;border:none;font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .25s}
+.btn-brown{background:var(--brown);color:#fff}.btn-brown:hover{background:var(--brown-mid);transform:translateY(-2px)}
+.btn-forest{background:var(--forest);color:#fff}.btn-forest:hover{background:var(--green);transform:translateY(-2px)}
+.btn-orange{background:var(--orange);color:#fff}.btn-orange:hover{background:var(--amber)}
+.btn-ghost{background:var(--warm);color:var(--ink)}.btn-ghost:hover{background:var(--sand)}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover{background:var(--mid)}
+.btn-sm{padding:7px 15px;font-size:.78rem}
+.live-badge{background:rgba(116,198,157,.2);color:var(--leaf);font-size:.68rem;font-weight:700;padding:4px 12px;border-radius:20px;border:1px solid rgba(116,198,157,.3);display:flex;align-items:center;gap:5px}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--leaf);animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:24px}
+.stat-card{background:#fff;border-radius:var(--r);padding:20px;box-shadow:var(--sh);transition:transform .2s}
+.stat-card:hover{transform:translateY(-3px)}
+.stat-icon{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:1.35rem;margin-bottom:13px}
+.si-orange{background:#fff3e0}.si-green{background:var(--pale)}.si-brown{background:#fbe9e7}.si-blue{background:#e3f2fd}
+.stat-num{font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:700;color:var(--ink);line-height:1}
+.stat-lbl{font-size:.78rem;color:var(--muted);margin-top:3px}
+
+/* CARD */
+.card{background:#fff;border-radius:var(--r);padding:22px;box-shadow:var(--sh);margin-bottom:22px}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.card-title{font-size:.95rem;font-weight:700;color:var(--brown)}
+
+/* DELIVERY CARDS */
+.del-list{display:flex;flex-direction:column;gap:16px}
+.del-card{background:var(--cream);border-radius:var(--r);padding:18px;border:1px solid var(--sand);transition:all .3s}
+.del-card:hover{box-shadow:var(--sh);border-color:transparent;transform:translateY(-2px)}
+.del-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.del-food-name{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:700;color:var(--ink)}
+.del-portions{font-size:.78rem;color:var(--muted);margin-top:2px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:20px;font-size:.73rem;font-weight:600}
+.b-assigned{background:#fff3e0;color:#e65100}
+.b-picked{background:var(--pale);color:var(--green)}
+.b-transit{background:#e3f2fd;color:#1565c0}
+.b-delivered{background:var(--pale);color:var(--forest)}
+
+/* Route bar */
+.route-bar{display:flex;align-items:center;gap:8px;background:#fff;border-radius:11px;padding:11px 14px;margin-bottom:14px}
+.route-pt{display:flex;align-items:center;gap:7px;font-size:.83rem;flex:1;min-width:0}
+.route-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.route-dot.d{background:var(--orange)}
+.route-dot.n{background:var(--forest)}
+.route-txt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.route-arrow{color:var(--muted);font-size:.8rem;flex-shrink:0}
+.route-meta{display:flex;gap:8px;margin-left:auto;flex-shrink:0}
+.route-chip{background:var(--cream);border-radius:6px;padding:3px 9px;font-size:.72rem;font-weight:600;color:var(--brown)}
+
+/* Timeline */
+.timeline{display:flex;align-items:center;margin-bottom:14px}
+.tl-step{flex:1;text-align:center}
+.tl-dot{width:26px;height:26px;border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:.75rem}
+.tl-dot.done{background:var(--green);color:#fff}
+.tl-dot.active{background:var(--orange);color:#fff;animation:pulse 1.5s infinite}
+.tl-dot.pending{background:var(--sand);color:var(--muted)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(224,123,84,.4)}50%{box-shadow:0 0 0 7px rgba(224,123,84,0)}}
+.tl-lbl{font-size:.64rem;font-weight:600;color:var(--muted)}
+.tl-line{flex:1;height:2px;margin-bottom:22px}
+.tl-line.done{background:var(--green)}
+.tl-line.pending{background:var(--sand)}
+
+/* Action buttons */
+.action-row{display:flex;gap:10px;flex-wrap:wrap}
+.action-btn{flex:1;padding:11px 10px;border:none;border-radius:11px;font-family:'Outfit',sans-serif;font-weight:600;font-size:.83rem;cursor:pointer;transition:all .2s;min-width:100px;display:flex;align-items:center;justify-content:center;gap:6px}
+.ab-pickup{background:var(--orange);color:#fff}.ab-pickup:hover{background:var(--amber)}
+.ab-transit{background:#1a3d2b;color:#fff}.ab-transit:hover{background:var(--green)}
+.ab-nav{background:var(--blue,#1565c0);color:#fff;background:#1565c0}.ab-nav:hover{background:#1976d2}
+.ab-deliver{background:var(--green);color:#fff}.ab-deliver:hover{background:var(--mid)}
+.swipe-btn{width:100%;padding:13px;background:var(--forest);color:#fff;border:none;border-radius:50px;font-family:'Outfit',sans-serif;font-weight:700;font-size:.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .2s}
+.swipe-btn:hover{background:var(--mid);transform:translateY(-2px)}
+.action-btn:disabled,.swipe-btn:disabled{background:#ccc;cursor:not-allowed}
+
+/* GPS Navigation Map */
+.gps-nav-wrap{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:start}
+.map-box{background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
+.map-bar{background:var(--brown);padding:13px 18px;display:flex;align-items:center;justify-content:space-between}
+.map-bar-title{color:#fff;font-size:.88rem;font-weight:600;display:flex;align-items:center;gap:8px}
+#navMap{width:100%;height:400px;background:linear-gradient(135deg,#c8e6c9,#81c784);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+.map-ph{text-align:center;color:var(--forest)}
+.map-ph .mpi{font-size:3.5rem;margin-bottom:8px}
+.map-ph p{font-size:.82rem;opacity:.75;max-width:250px}
+
+/* Nav info panel */
+.nav-panel{background:var(--brown);border-radius:var(--r);padding:20px;color:#fff}
+.nav-panel h3{font-size:.85rem;font-weight:700;opacity:.65;text-transform:uppercase;letter-spacing:.08em;margin-bottom:16px}
+.nav-route{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.nav-pt{display:flex;align-items:center;gap:10px;padding:11px;background:rgba(255,255,255,.08);border-radius:10px}
+.nav-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.nav-dot.d{background:var(--orange)}
+.nav-dot.n{background:var(--leaf)}
+.nav-addr{font-size:.82rem}
+.nav-addr-lbl{font-size:.65rem;color:rgba(255,255,255,.5)}
+.nav-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.ns{background:rgba(255,255,255,.08);border-radius:11px;padding:12px;text-align:center;border:1px solid rgba(255,255,255,.1)}
+.ns p{font-size:.64rem;color:rgba(255,255,255,.5);margin-bottom:3px}
+.ns strong{font-size:.95rem}
+.open-maps-btn{width:100%;padding:12px;background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.2);border-radius:11px;font-family:'Outfit',sans-serif;font-weight:600;font-size:.85rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px}
+.open-maps-btn:hover{background:rgba(255,255,255,.2)}
+
+/* GPS Share */
+.gps-share{background:rgba(116,198,157,.15);border:1px solid rgba(116,198,157,.3);border-radius:11px;padding:13px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gps-share-info p{font-size:.72rem;color:rgba(255,255,255,.55)}
+.gps-share-info strong{font-size:.84rem;color:var(--leaf)}
+.gps-toggle{display:flex;align-items:center;gap:8px;font-size:.8rem;color:#fff}
+.toggle-switch{position:relative;width:44px;height:24px;cursor:pointer}
+.toggle-switch input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:rgba(255,255,255,.2);border-radius:99px;transition:.3s}
+.toggle-slider::before{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.3s}
+.toggle-switch input:checked+.toggle-slider{background:var(--leaf)}
+.toggle-switch input:checked+.toggle-slider::before{transform:translateX(20px)}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:9px 13px;border-bottom:2px solid var(--cream)}
+td{padding:13px;border-bottom:1px solid var(--cream);font-size:.84rem;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--cream)}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;right:28px;background:var(--forest);color:#fff;padding:13px 20px;border-radius:12px;font-weight:500;z-index:4000;transform:translateY(80px);opacity:0;transition:all .4s cubic-bezier(.34,1.56,.64,1);box-shadow:0 8px 28px rgba(26,61,43,.3);font-size:.88rem}
+.toast.show{transform:translateY(0);opacity:1}
+
+@media(max-width:1100px){.stats-grid{grid-template-columns:repeat(2,1fr)}.gps-nav-wrap{grid-template-columns:1fr}}
+@media(max-width:900px){.sidebar{transform:translateX(-100%)}.main{margin-left:0}}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <a class="sb-logo" href="../index.html">
+    <div class="sb-logo-mark">🍽️</div>
+    <span class="sb-logo-text">KindnessTable</span>
+  </a>
+  <span class="sb-section">Menu</span>
+  <button class="nav-item active" onclick="showPage('overview',this)"><span class="ico">📊</span> Overview</button>
+  <button class="nav-item" onclick="showPage('active',this)"><span class="ico">🚴</span> Active Deliveries</button>
+  <button class="nav-item" onclick="showPage('navigation',this)"><span class="ico">🗺️</span> GPS Navigation</button>
+  <button class="nav-item" onclick="showPage('history',this)"><span class="ico">📋</span> History</button>
+  <button class="nav-item" onclick="showPage('notifications',this)"><span class="ico">🔔</span> Notifications</button>
+  <span class="sb-section">Account</span>
+  <button class="nav-item" onclick="showPage('profile',this)"><span class="ico">👤</span> Profile</button>
+  <a class="nav-item" href="../php/logout.php"><span class="ico">🚪</span> Logout</a>
+  <div class="sb-bottom">
+    <div class="sb-user">
+      <div class="sb-avatar">R</div>
+      <div class="sb-user-info"><p>Delivery Partner</p><strong>Ravi Kumar</strong></div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- OVERVIEW -->
+  <div class="page active" id="page-overview">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Delivery Dashboard 🚴</h1>
+        <p>Hello Ravi! You have <strong id="activeCount">2</strong> active deliveries today</p>
+      </div>
+      <div class="topbar-right">
+        <span class="live-badge"><span class="live-dot"></span>GPS Active</span>
+        <button class="btn btn-brown" onclick="showPage('active',null)">View Active →</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon si-orange">🚴</div><div class="stat-num" id="d1">0</div><div class="stat-lbl">Total Deliveries</div></div>
+      <div class="stat-card"><div class="stat-icon si-green">✅</div><div class="stat-num" id="d2">0</div><div class="stat-lbl">Completed Today</div></div>
+      <div class="stat-card"><div class="stat-icon si-brown">⏳</div><div class="stat-num" id="d3">0</div><div class="stat-lbl">In Progress</div></div>
+      <div class="stat-card"><div class="stat-icon si-blue">👥</div><div class="stat-num" id="d4">0</div><div class="stat-lbl">People Helped</div></div>
+    </div>
+
+    <!-- GPS Status Banner -->
+    <div style="background:linear-gradient(135deg,var(--brown),var(--ink));border-radius:var(--r);padding:18px 22px;color:#fff;margin-bottom:22px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+            <span style="font-size:.9rem;font-weight:600">📍 Your GPS Location</span>
+            <span class="live-badge"><span class="live-dot"></span>Sharing</span>
+          </div>
+          <div style="font-size:.8rem;color:rgba(255,255,255,.6)">Lat: <strong style="color:#fff" id="myLat">22.3140</strong> · Lng: <strong style="color:#fff" id="myLng">73.1830</strong></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-sm" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2)" onclick="getCurrentLocation()">📍 Update Location</button>
+          <button class="btn btn-sm" style="background:var(--leaf);color:var(--forest)" onclick="showPage('navigation',null)">🗺️ Open Maps</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Today's Deliveries -->
+    <div class="card">
+      <div class="card-hdr"><div class="card-title">Today's Assignments</div><button class="btn btn-sm btn-brown" onclick="showPage('active',null)">Manage →</button></div>
+      <div id="overviewDeliveries"></div>
+    </div>
+
+    <!-- Available Jobs -->
+    <div class="card" style="margin-top:22px">
+      <div class="card-hdr"><div class="card-title">Available Deliveries (Unassigned)</div></div>
+      <div id="availableJobsList"></div>
+    </div>
+  </div>
+
+  <!-- ACTIVE DELIVERIES -->
+  <div class="page" id="page-active">
+    <div class="topbar">
+      <div class="topbar-left"><h1>Active Deliveries 🚴</h1><p>Update your delivery status in real time</p></div>
+      <span class="live-badge"><span class="live-dot"></span>GPS Tracking On</span>
+    </div>
+    <div class="del-list" id="activeList"></div>
+  </div>
+
+  <!-- GPS NAVIGATION -->
+  <div class="page" id="page-navigation">
+    <div class="topbar">
+      <div class="topbar-left"><h1>GPS Navigation 🗺️</h1><p>Turn-by-turn Google Maps route to delivery point</p></div>
+    </div>
+    <div class="gps-nav-wrap">
+      <!-- Map -->
+      <div class="map-box">
+        <div class="map-bar">
+          <span class="map-bar-title">🗺️ Google Maps Navigation</span>
+          <span class="live-badge"><span class="live-dot"></span>Live Route</span>
+        </div>
+        <div id="navMap">
+          <div class="map-ph">
+            <div class="mpi">🗺️</div>
+            <strong style="font-size:1rem;color:var(--forest)">Google Maps Turn-by-Turn</strong>
+            <p>Add your API key to get live navigation from donor to NGO with real-time traffic</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nav Panel -->
+      <div class="nav-panel">
+        <h3>Current Route</h3>
+        <div class="nav-route">
+          <div class="nav-pt">
+            <div class="nav-dot d"></div>
+            <div><div class="nav-addr-lbl">PICKUP (Donor)</div><div class="nav-addr">Grand Palace Hotel, MG Road, Vadodara</div></div>
+          </div>
+          <div style="padding-left:14px;font-size:.72rem;color:rgba(255,255,255,.45)">↓ Via Sayajigunj Road · 3.2 km</div>
+          <div class="nav-pt">
+            <div class="nav-dot n"></div>
+            <div><div class="nav-addr-lbl">DROPOFF (NGO)</div><div class="nav-addr">City Shelter, Alkapuri, Vadodara</div></div>
+          </div>
+        </div>
+
+        <div class="nav-stats">
+          <div class="ns"><p>Total Distance</p><strong>3.2 km</strong></div>
+          <div class="ns"><p>ETA</p><strong style="color:var(--leaf)" id="navEta">18:00</strong></div>
+          <div class="ns"><p>My Speed</p><strong id="mySpeed">0 km/h</strong></div>
+          <div class="ns"><p>Status</p><strong style="color:var(--leaf)">In Transit</strong></div>
+        </div>
+
+        <!-- GPS Share Toggle -->
+        <div class="gps-share" style="margin-bottom:14px">
+          <div class="gps-share-info">
+            <p>Sharing GPS with NGO & Donor</p>
+            <strong>Location visible to all parties</strong>
+          </div>
+          <label class="gps-toggle">
+            <div class="toggle-switch">
+              <input type="checkbox" checked onchange="toggleGPS(this)"/>
+              <span class="toggle-slider"></span>
+            </div>
+          </label>
+        </div>
+
+        <button class="open-maps-btn" onclick="openGoogleMaps()">🗺️ Open in Google Maps App</button>
+        <button class="swipe-btn" onclick="confirmDelivery()">» Swipe to Confirm Delivery ✅</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="page" id="page-history">
+    <div class="topbar"><div class="topbar-left"><h1>Delivery History 📋</h1><p>All your completed deliveries</p></div></div>
+    <div class="card">
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>#</th><th>Food</th><th>Route</th><th>Distance</th><th>Portions</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><strong>Veg Pulao</strong></td><td>Hotel Surya → City Shelter</td><td>4.1 km</td><td>30</td><td>Yesterday</td><td><span class="badge b-delivered">✅ Delivered</span></td></tr>
+            <tr><td>2</td><td><strong>Mixed Lunch Boxes</strong></td><td>Celebration Banquets → Hope NGO</td><td>5.3 km</td><td>80</td><td>2 days ago</td><td><span class="badge b-delivered">✅ Delivered</span></td></tr>
+            <tr><td>3</td><td><strong>Chapati & Dal</strong></td><td>Annapurna Caterers → City Shelter</td><td>2.4 km</td><td>60</td><td>3 days ago</td><td><span class="badge b-delivered">✅ Delivered</span></td></tr>
+            <tr><td>4</td><td><strong>Paneer Masala</strong></td><td>Heritage Inn → Sunrise NGO</td><td>3.8 km</td><td>25</td><td>4 days ago</td><td><span class="badge b-delivered">✅ Delivered</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div class="page" id="page-notifications">
+    <div class="topbar"><div class="topbar-left"><h1>Notifications 🔔</h1></div></div>
+    <div class="card">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;gap:12px;padding:13px;background:var(--cream);border-radius:12px"><div style="width:36px;height:36px;background:var(--pale);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0">🚴</div><div><p style="font-size:.84rem;font-weight:500"><strong>New delivery assigned!</strong> Leftover Biryani from Grand Palace Hotel — 3.2 km away</p><span style="font-size:.74rem;color:var(--muted)">5 minutes ago</span></div></div>
+        <div style="display:flex;gap:12px;padding:13px;background:var(--cream);border-radius:12px"><div style="width:36px;height:36px;background:#fff3e0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0">📍</div><div><p style="font-size:.84rem;font-weight:500">GPS location update sent to City Shelter NGO successfully</p><span style="font-size:.74rem;color:var(--muted)">12 minutes ago</span></div></div>
+        <div style="display:flex;gap:12px;padding:13px;background:var(--cream);border-radius:12px"><div style="width:36px;height:36px;background:var(--pale);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0">✅</div><div><p style="font-size:.84rem;font-weight:500">Delivery confirmed — <strong>Veg Pulao</strong> delivered to City Shelter. Great job!</p><span style="font-size:.74rem;color:var(--muted)">Yesterday</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="page" id="page-profile">
+    <div class="topbar"><div class="topbar-left"><h1>My Profile 👤</h1></div></div>
+    <div class="card" style="max-width:560px">
+      <div style="margin-bottom:15px"><label style="display:block;font-size:.8rem;font-weight:600;margin-bottom:5px">Full Name</label><input type="text" style="width:100%;padding:10px 13px;border:1.5px solid var(--sand);border-radius:10px;font-family:'Outfit',sans-serif;font-size:.88rem;outline:none;background:var(--cream)" placeholder="Ravi Kumar"/></div>
+      <div style="margin-bottom:15px"><label style="display:block;font-size:.8rem;font-weight:600;margin-bottom:5px">Phone</label><input type="tel" style="width:100%;padding:10px 13px;border:1.5px solid var(--sand);border-radius:10px;font-family:'Outfit',sans-serif;font-size:.88rem;outline:none;background:var(--cream)" placeholder="+91 90000 12345"/></div>
+      <div style="margin-bottom:15px"><label style="display:block;font-size:.8rem;font-weight:600;margin-bottom:5px">Vehicle Type</label>
+        <select style="width:100%;padding:10px 13px;border:1.5px solid var(--sand);border-radius:10px;font-family:'Outfit',sans-serif;font-size:.88rem;outline:none;background:var(--cream)">
+          <option>🏍️ Motorcycle</option><option>🚗 Car</option><option>🚴 Bicycle</option><option>🛵 Scooter</option>
+        </select>
+      </div>
+      <div style="margin-bottom:15px"><label style="display:block;font-size:.8rem;font-weight:600;margin-bottom:5px">License Number</label><input type="text" style="width:100%;padding:10px 13px;border:1.5px solid var(--sand);border-radius:10px;font-family:'Outfit',sans-serif;font-size:.88rem;outline:none;background:var(--cream)" placeholder="GJ-06-XX-1234"/></div>
+      <button style="width:100%;padding:13px;background:var(--forest);color:#fff;border:none;border-radius:12px;font-family:'Outfit',sans-serif;font-weight:700;font-size:.93rem;cursor:pointer" onclick="showToast('✅ Profile updated!')">Save Changes</button>
+    </div>
+  </div>
+
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE DATA ─────────────────────────────────
+let deliveries = [];      // My assigned deliveries
+let availableJobs = [];   // Available/unassigned deliveries
+let activeNavDelivery = null; // Currently navigating delivery
+let navRiderMarker, navDonorMarker, navNgoMarker, navRouteLine;
+let gpsWatchId = null;
+let isGpsSharing = true;
+let simulationInterval = null;
+let simulationStep = 0;
+const totalSimulationSteps = 10;
+
+const statusFlow = {
+  assigned:  {label:'Assigned',   cls:'b-assigned', tl:[false,false,false]},
+  picked_up: {label:'Picked Up',  cls:'b-picked',   tl:[true,false,false]},
+  in_transit:{label:'In Transit', cls:'b-transit',  tl:[true,true,false]},
+  delivered: {label:'Delivered',  cls:'b-delivered',tl:[true,true,true]},
+};
+
+// ── PAGE NAVIGATION ──────────────────────────────
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  if (name === 'navigation') {
+    setTimeout(initLeafletNavMap, 100);
+  }
+}
+
+// ── LOAD DATA FROM BACKEND ────────────────────────
+async function loadDeliveryDashboard() {
+  try {
+    // 1. Fetch Stats
+    const statsRes = await fetch('../php/gps.php?action=get_stats');
+    const statsData = await statsRes.json();
+    if (statsData.success) {
+      const s = statsData.data;
+      countUp('d1', s.total_deliveries || 0);
+      countUp('d2', s.completed_today || 0);
+      countUp('d3', s.in_progress || 0);
+      countUp('d4', s.people_helped || 0);
+    }
+
+    // 2. Fetch My Deliveries
+    const myDelRes = await fetch('../php/gps.php?action=get_my_deliveries');
+    const myDelJson = await myDelRes.json();
+    if (myDelJson.success) {
+      deliveries = myDelJson.data.map(d => ({
+        id: parseInt(d.id),
+        food: d.food_name,
+        portions: parseInt(d.portions),
+        from: d.pickup_address,
+        to: d.dropoff_address,
+        fromLat: parseFloat(d.pickup_lat),
+        fromLng: parseFloat(d.pickup_lng),
+        toLat: parseFloat(d.dropoff_lat),
+        toLng: parseFloat(d.dropoff_lng),
+        status: d.status,
+        dist: parseFloat(d.distance_km).toFixed(1) + ' km',
+        eta: d.eta_minutes + ' min'
+      }));
+      renderActive();
+      renderHistory();
+      renderOverviewDeliveries();
+      
+      const activeCount = deliveries.filter(d => d.status !== 'delivered').length;
+      document.getElementById('activeCount').textContent = activeCount;
+    }
+
+    // 3. Fetch Available/Unassigned Deliveries
+    const jobsRes = await fetch('../php/gps.php?action=get_unassigned_deliveries');
+    const jobsJson = await jobsRes.json();
+    if (jobsJson.success) {
+      availableJobs = jobsJson.data;
+      renderAvailableJobs();
+    }
+
+  } catch (e) {
+    console.error('Failed to load delivery dashboard data:', e);
+  }
+}
+
+// ── RENDER OVERVIEW DELIVERIES ──────────────────
+function renderOverviewDeliveries() {
+  const el = document.getElementById('overviewDeliveries');
+  if (!el) return;
+  const activeAssignments = deliveries.filter(d => d.status !== 'delivered');
+  if (activeAssignments.length === 0) {
+    el.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted)"><h3>No active assignments today</h3><p>Claim an available job below!</p></div>';
+    return;
+  }
+  el.innerHTML = activeAssignments.map(d => {
+    const s = statusFlow[d.status] || statusFlow['assigned'];
+    return `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--cream)">
+        <div style="flex:1;min-width:0;margin-right:10px;">
+          <div style="font-size:.88rem;font-weight:600">${d.food} (${d.portions} portions)</div>
+          <div style="font-size:.76rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.from.split(',')[0]} → ${d.to.split(',')[0]} · ${d.dist}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <span class="badge ${s.cls}">${s.label}</span>
+          <button class="btn btn-sm btn-ghost" onclick="openNavForDelivery(${d.id})">🗺️ Navigate</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── RENDER AVAILABLE JOBS (OVERVIEW) ──────────────
+function renderAvailableJobs() {
+  const el = document.getElementById('availableJobsList');
+  if (!el) return;
+  if (availableJobs.length === 0) {
+    el.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted)"><h3>No new job assignments available</h3></div>';
+    return;
+  }
+  el.innerHTML = availableJobs.map(j => `
+    <div style="display:flex;align-items:center;gap:13px;padding:12px 0;border-bottom:1px solid var(--cream)">
+      <div style="width:42px;height:42px;background:var(--warm);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">📦</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:.88rem;font-weight:600">${j.food_name} (${j.portions} portions)</div>
+        <div style="font-size:.76rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${j.pickup_address.split(',')[0]} → ${j.dropoff_address.split(',')[0]} · ${parseFloat(j.distance_km).toFixed(1)} km</div>
+      </div>
+      <button class="btn btn-sm btn-orange" onclick="claimJob(${j.id})">Accept Job</button>
+    </div>`).join('');
+}
+
+async function claimJob(deliveryId) {
+  try {
+    const fd = new FormData();
+    fd.append('delivery_id', deliveryId);
+    const res = await fetch('../php/gps.php?action=assign_rider', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.success) {
+      showToast('🚴 Job assigned to you! Go to Active Deliveries.');
+      await loadDeliveryDashboard();
+      showPage('active', null);
+    } else {
+      showToast('❌ ' + data.message);
+    }
+  } catch (e) {
+    showToast('❌ Server error claiming job.');
+  }
+}
+
+// ── RENDER ACTIVE DELIVERIES ─────────────────────
+function renderActive() {
+  const list = deliveries.filter(d=>d.status!=='delivered');
+  const el   = document.getElementById('activeList');
+  if(!list.length){ el.innerHTML='<div style="text-align:center;padding:48px;color:var(--muted)"><div style="font-size:3rem;margin-bottom:12px">🚴</div><h3>No active deliveries assigned yet!</h3></div>'; return; }
+
+  el.innerHTML = list.map(d => {
+    const s = statusFlow[d.status] || statusFlow['assigned'];
+    return `
+    <div class="del-card" id="dc-${d.id}">
+      <div class="del-card-top">
+        <div><div class="del-food-name">${d.food}</div><div class="del-portions">👥 ${d.portions} portions · ${d.dist} · ETA ${d.eta}</div></div>
+        <span class="badge ${s.cls}">${s.label}</span>
+      </div>
+      <div class="route-bar">
+        <div class="route-pt"><div class="route-dot d"></div><span class="route-txt">${d.from}</span></div>
+        <span class="route-arrow">→</span>
+        <div class="route-pt"><div class="route-dot n"></div><span class="route-txt">${d.to}</span></div>
+        <div class="route-meta"><span class="route-chip">${d.dist}</span><span class="route-chip">~${d.eta}</span></div>
+      </div>
+      <div class="timeline">
+        <div class="tl-step"><div class="tl-dot ${d.status!=='assigned'?'done':'active'}">📋</div><div class="tl-lbl">Assigned</div></div>
+        <div class="tl-line ${d.status!=='assigned'?'done':'pending'}"></div>
+        <div class="tl-step"><div class="tl-dot ${d.status==='picked_up'||d.status==='in_transit'?'active':d.status!=='assigned'?'done':'pending'}">📦</div><div class="tl-lbl">Picked Up</div></div>
+        <div class="tl-line ${d.status==='in_transit'?'done':'pending'}"></div>
+        <div class="tl-step"><div class="tl-dot ${d.status==='in_transit'?'active':'pending'}">🚴</div><div class="tl-lbl">In Transit</div></div>
+        <div class="tl-line ${d.status==='delivered'?'done':'pending'}"></div>
+        <div class="tl-step"><div class="tl-dot pending">✅</div><div class="tl-lbl">Delivered</div></div>
+      </div>
+      <div class="action-row">
+        ${d.status==='assigned'?`<button class="action-btn ab-pickup" onclick="updateStatus(${d.id},'picked_up')">📦 Mark Picked Up</button>`:''}
+        ${d.status==='picked_up'?`<button class="action-btn ab-transit" onclick="updateStatus(${d.id},'in_transit')">🚴 Mark In Transit</button>`:''}
+        ${d.status==='in_transit'?`<button class="swipe-btn" onclick="updateStatus(${d.id},'delivered')">» Confirm Delivery ✅</button>`:''}
+        <button class="action-btn ab-nav" onclick="openNavForDelivery(${d.id})">🗺️ Navigate</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── UPDATE STATUS via PHP ─────────────────────────
+async function updateStatus(id, newStatus) {
+  const d = deliveries.find(x=>x.id===id);
+  if(!d) return;
+
+  const fd = new FormData();
+  fd.append('delivery_id', id);
+  fd.append('status', newStatus);
+
+  try {
+    const res = await fetch('../php/gps.php?action=update_status', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.success) {
+      const msgs = {
+        picked_up:   '📦 Picked up confirmed! Donor & NGO notified.',
+        in_transit:  '🚴 In transit! GPS tracking started.',
+        delivered:   '🎉 Delivery confirmed! Great job!'
+      };
+      showToast(msgs[newStatus] || 'Status updated.');
+      await loadDeliveryDashboard();
+      if (newStatus === 'delivered') {
+        if (simulationInterval) {
+          clearInterval(simulationInterval);
+          simulationInterval = null;
+        }
+        showPage('history', null);
+      }
+    } else {
+      showToast('❌ ' + data.message);
+    }
+  } catch (e) {
+    showToast('❌ Server error updating status.');
+  }
+}
+
+// ── OPEN NAVIGATION ──────────────────────────────
+function openNavForDelivery(id) {
+  const d = deliveries.find(x=>x.id===id);
+  if(!d) return;
+  activeNavDelivery = d;
+  showPage('navigation', null);
+  showToast('🗺️ GPS Navigation opened!');
+}
+
+// ── RENDER HISTORY ───────────────────────────────
+function renderHistory() {
+  const historyList = deliveries.filter(d => d.status === 'delivered');
+  const tbody = document.querySelector('#page-history tbody');
+  if (historyList.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted)">No completed deliveries yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = historyList.map((d, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>${d.food}</strong></td>
+      <td>${d.from.split(',')[0]} → ${d.to.split(',')[0]}</td>
+      <td>${d.dist}</td>
+      <td>${d.portions}</td>
+      <td>Just now</td>
+      <td><span class="badge b-delivered">✅ Delivered</span></td>
+    </tr>`).join('');
+}
+
+// ── LEAFLET NAV MAP & GEOLOCATION WATCH ───────────
+function initLeafletNavMap() {
+  if (simulationInterval) {
+    clearInterval(simulationInterval);
+    simulationInterval = null;
+  }
+  if (!activeNavDelivery) {
+    activeNavDelivery = deliveries.find(d => d.status !== 'delivered');
+  }
+
+  const mapContainer = document.getElementById('navMap');
+  if (!mapContainer || !activeNavDelivery) return;
+  mapContainer.innerHTML = ''; // Clear placeholder
+
+  // Update Route Panel details
+  const addressEls = document.querySelectorAll('.nav-addr');
+  if(addressEls[0]) addressEls[0].textContent = activeNavDelivery.from;
+  if(addressEls[1]) addressEls[1].textContent = activeNavDelivery.to;
+  
+  const distanceChip = document.querySelector('.ns strong');
+  if(distanceChip) distanceChip.textContent = activeNavDelivery.dist;
+  
+  // Center map on donor
+  const centerPos = [activeNavDelivery.fromLat, activeNavDelivery.fromLng];
+  const navMap = L.map('navMap').setView(centerPos, 14);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(navMap);
+
+  // Markers
+  navDonorMarker = L.marker([activeNavDelivery.fromLat, activeNavDelivery.fromLng]).addTo(navMap).bindPopup('🏨 Pickup: Donor');
+  navNgoMarker = L.marker([activeNavDelivery.toLat, activeNavDelivery.toLng]).addTo(navMap).bindPopup('🏛️ Dropoff: NGO');
+
+  // Rider position initialization (start at donor if no GPS yet)
+  navRiderMarker = L.marker(centerPos, {
+    icon: L.icon({
+      iconUrl: 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png',
+      iconSize: [32, 32],
+      iconAnchor: [16, 32]
+    })
+  }).addTo(navMap).bindPopup('🚴 You');
+
+  // Fetch OSRM route line
+  fetch(`https://router.project-osrm.org/route/v1/driving/${activeNavDelivery.fromLng},${activeNavDelivery.fromLat};${activeNavDelivery.toLng},${activeNavDelivery.toLat}?overview=full&geometries=geojson`)
+    .then(res => res.json())
+    .then(data => {
+      if (data.routes && data.routes.length > 0) {
+        navRouteLine = L.geoJSON(data.routes[0].geometry, {
+          style: { color: '#3d2314', weight: 5, opacity: 0.8 }
+        }).addTo(navMap);
+      }
+    })
+    .catch(() => {
+      navRouteLine = L.polyline([[activeNavDelivery.fromLat, activeNavDelivery.fromLng], [activeNavDelivery.toLat, activeNavDelivery.toLng]], { color: '#3d2314', weight: 5 }).addTo(navMap);
+    });
+
+  // Watch position
+  startGeolocationWatch();
+}
+
+function startGeolocationWatch() {
+  if (!navigator.geolocation) {
+    showToast('⚠️ Geolocation not supported. Starting simulation mode...');
+    enableSimulatedLocation();
+    return;
+  }
+
+  if (gpsWatchId) navigator.geolocation.clearWatch(gpsWatchId);
+
+  gpsWatchId = navigator.geolocation.watchPosition(pos => {
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+    const speed = pos.coords.speed ? pos.coords.speed * 3.6 : 0; // m/s to km/h
+
+    document.getElementById('myLat').textContent = lat.toFixed(5);
+    document.getElementById('myLng').textContent = lng.toFixed(5);
+    document.getElementById('mySpeed').textContent = speed.toFixed(1) + ' km/h';
+
+    if (navRiderMarker) navRiderMarker.setLatLng([lat, lng]);
+
+    if (isGpsSharing && activeNavDelivery) {
+      sendGPSToServer(activeNavDelivery.id, lat, lng, speed);
+    }
+  }, e => {
+    console.error('GPS error:', e);
+    showToast('⚠️ Geolocation failed or blocked. Starting simulation mode...');
+    enableSimulatedLocation();
+  }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 8000 });
+}
+
+function enableSimulatedLocation() {
+  if (simulationInterval) clearInterval(simulationInterval);
+  if (!activeNavDelivery) return;
+
+  const startLat = activeNavDelivery.fromLat;
+  const startLng = activeNavDelivery.fromLng;
+  const endLat = activeNavDelivery.toLat;
+  const endLng = activeNavDelivery.toLng;
+
+  simulationStep = 0;
+
+  // Initialize at the starting coordinate (donor pickup)
+  document.getElementById('myLat').textContent = startLat.toFixed(5);
+  document.getElementById('myLng').textContent = startLng.toFixed(5);
+  document.getElementById('mySpeed').textContent = '0.0 km/h';
+  if (navRiderMarker) navRiderMarker.setLatLng([startLat, startLng]);
+
+  simulationInterval = setInterval(() => {
+    if (!activeNavDelivery) {
+      clearInterval(simulationInterval);
+      return;
+    }
+
+    simulationStep = (simulationStep + 1) % (totalSimulationSteps + 1);
+    
+    // Linear interpolation between donor and NGO
+    const ratio = simulationStep / totalSimulationSteps;
+    const lat = startLat + (endLat - startLat) * ratio;
+    const lng = startLng + (endLng - startLng) * ratio;
+    const speed = ratio > 0 && ratio < 1 ? 25.0 : 0.0; // simulated speed 25 km/h while moving
+
+    document.getElementById('myLat').textContent = lat.toFixed(5);
+    document.getElementById('myLng').textContent = lng.toFixed(5);
+    document.getElementById('mySpeed').textContent = speed.toFixed(1) + ' km/h';
+
+    if (navRiderMarker) navRiderMarker.setLatLng([lat, lng]);
+
+    if (isGpsSharing) {
+      sendGPSToServer(activeNavDelivery.id, lat, lng, speed);
+    }
+
+    if (simulationStep === totalSimulationSteps) {
+      showToast("📍 Simulation: Rider arrived at dropoff! Ready to confirm.");
+    }
+  }, 10000); // update every 10 seconds
+}
+
+let lastGpsSend = 0;
+function sendGPSToServer(deliveryId, lat, lng, speed) {
+  const now = Date.now();
+  if (now - lastGpsSend < 10000) return; // limit to once per 10s
+  lastGpsSend = now;
+
+  const fd = new FormData();
+  fd.append('action', 'update_location');
+  fd.append('delivery_id', deliveryId);
+  fd.append('latitude', lat);
+  fd.append('longitude', lng);
+  fd.append('speed', speed);
+
+  fetch('../php/gps.php', { method: 'POST', body: fd })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success && data.data) {
+        const remainingKm = data.data.remaining_km;
+        const remainingEta = data.data.remaining_eta;
+        // Update ETA in panel
+        const navEta = document.getElementById('navEta');
+        if (navEta) navEta.textContent = remainingEta + ' min';
+      }
+    })
+    .catch(() => {});
+}
+
+// ── GEOLOCATION HANDLERS ─────────────────────────
+function getCurrentLocation() {
+  if (!navigator.geolocation) { showToast('⚠️ GPS not supported.'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = pos.coords.latitude.toFixed(5);
+    const lng = pos.coords.longitude.toFixed(5);
+    document.getElementById('myLat').textContent = lat;
+    document.getElementById('myLng').textContent = lng;
+    showToast(`📍 Geolocation active: ${lat}, ${lng}`);
+    if (activeNavDelivery) {
+      sendGPSToServer(activeNavDelivery.id, pos.coords.latitude, pos.coords.longitude, pos.coords.speed || 0);
+    }
+  }, () => showToast('⚠️ Could not get current position.'));
+}
+
+function toggleGPS(el) {
+  isGpsSharing = el.checked;
+  showToast(isGpsSharing ? '📍 GPS sharing enabled' : '🔕 GPS sharing paused');
+}
+
+function openGoogleMaps() {
+  if (!activeNavDelivery) return;
+  window.open(`https://www.google.com/maps/dir/${activeNavDelivery.fromLat},${activeNavDelivery.fromLng}/${activeNavDelivery.toLat},${activeNavDelivery.toLng}`, '_blank');
+}
+
+function confirmDelivery() {
+  if (!activeNavDelivery) return;
+  updateStatus(activeNavDelivery.id, 'delivered');
+}
+
+// ── STATS ────────────────────────────────────────
+function countUp(id,target,sfx=''){let c=0;const t=setInterval(()=>{c=Math.min(c+Math.ceil(target/40),target);document.getElementById(id).textContent=c+sfx;if(c>=target)clearInterval(t);},35);}
+
+// ── ON LOAD ──────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  loadDeliveryDashboard();
+});
+</script>
+</body>
+</html>

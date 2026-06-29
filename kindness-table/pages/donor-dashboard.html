@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Donor Dashboard – Kindness Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<!-- Leaflet CSS & JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --ink:#0d1f13;--forest:#1a3d2b;--green:#2d6a4f;--mid:#40916c;
+  --leaf:#74c69d;--pale:#d8f3dc;--cream:#f8f4ec;--warm:#f0e9d6;
+  --sand:#e0d5c0;--orange:#e07b54;--amber:#f4a35a;--white:#fff;
+  --muted:#6b7a6f;--r:16px;--sh:0 8px 32px rgba(13,31,19,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Outfit',sans-serif;background:var(--cream);color:var(--ink);display:flex;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{width:255px;background:var(--forest);min-height:100vh;padding:26px 18px;display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:100;transition:transform .3s}
+.sb-logo{display:flex;align-items:center;gap:10px;margin-bottom:36px;text-decoration:none}
+.sb-logo-mark{width:40px;height:40px;background:rgba(255,255,255,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.25rem}
+.sb-logo-text{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700;color:#fff}
+.sb-section{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.38);margin:18px 0 6px 12px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:11px;color:rgba(255,255,255,.7);font-size:.88rem;font-weight:500;transition:all .2s;margin-bottom:3px;cursor:pointer;border:none;background:none;width:100%;text-align:left;text-decoration:none}
+.nav-item:hover{background:rgba(255,255,255,.1);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.16);color:#fff;font-weight:600}
+.nav-item .ico{font-size:1.05rem;width:20px;text-align:center}
+.sb-bottom{margin-top:auto}
+.sb-user{background:rgba(255,255,255,.1);border-radius:13px;padding:13px;display:flex;align-items:center;gap:10px}
+.sb-avatar{width:36px;height:36px;background:var(--orange);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.95rem;color:#fff;font-weight:700;flex-shrink:0}
+.sb-user-info p{font-size:.67rem;color:rgba(255,255,255,.55)}
+.sb-user-info strong{font-size:.82rem;color:#fff}
+
+/* ── MAIN ── */
+.main{margin-left:255px;flex:1;padding:28px 32px;min-height:100vh}
+.page{display:none}
+.page.active{display:block}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:14px}
+.topbar-left h1{font-family:'Cormorant Garamond',serif;font-size:1.75rem;color:var(--forest)}
+.topbar-left p{color:var(--muted);font-size:.87rem;margin-top:2px}
+.topbar-right{display:flex;align-items:center;gap:11px}
+.notif-btn{width:40px;height:40px;background:#fff;border-radius:11px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;box-shadow:var(--sh);position:relative;transition:all .2s}
+.notif-btn:hover{transform:translateY(-2px)}
+.notif-dot{position:absolute;top:7px;right:7px;width:8px;height:8px;background:var(--orange);border-radius:50%;border:2px solid #fff}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 22px;border-radius:50px;border:none;font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .25s}
+.btn-forest{background:var(--forest);color:#fff}
+.btn-forest:hover{background:var(--green);transform:translateY(-2px)}
+.btn-orange{background:var(--orange);color:#fff}
+.btn-orange:hover{background:var(--amber)}
+.btn-sm{padding:7px 15px;font-size:.78rem}
+.btn-ghost{background:var(--warm);color:var(--ink)}
+.btn-ghost:hover{background:var(--sand)}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:24px}
+.stat-card{background:#fff;border-radius:var(--r);padding:20px;box-shadow:var(--sh);transition:transform .2s}
+.stat-card:hover{transform:translateY(-3px)}
+.stat-icon{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:1.35rem;margin-bottom:13px}
+.si-green{background:var(--pale)}
+.si-orange{background:#fff3e0}
+.si-blue{background:#e3f2fd}
+.si-purple{background:#f3e5f5}
+.stat-num{font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:700;color:var(--ink);line-height:1}
+.stat-lbl{font-size:.78rem;color:var(--muted);margin-top:3px}
+.stat-change{font-size:.72rem;color:var(--green);font-weight:600;margin-top:5px}
+
+/* ── CARD ── */
+.card{background:#fff;border-radius:var(--r);padding:22px;box-shadow:var(--sh);margin-bottom:22px}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.card-title{font-size:.95rem;font-weight:700;color:var(--forest)}
+.card-sub{font-size:.78rem;color:var(--muted);margin-top:2px}
+
+/* ── FORM ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fg{margin-bottom:15px}
+.fg.full{grid-column:1/-1}
+.flabel{display:block;font-size:.8rem;font-weight:600;color:var(--ink);margin-bottom:5px}
+.finput,.fselect,.ftextarea{width:100%;padding:10px 13px;border:1.5px solid var(--sand);border-radius:10px;font-family:'Outfit',sans-serif;font-size:.88rem;outline:none;background:var(--cream);color:var(--ink);transition:border-color .2s}
+.finput:focus,.fselect:focus,.ftextarea:focus{border-color:var(--forest)}
+.ftextarea{resize:vertical;min-height:74px}
+.cat-row{display:flex;gap:8px;flex-wrap:wrap}
+.ccat{padding:7px 16px;border-radius:50px;border:1.5px solid var(--sand);background:transparent;font-family:'Outfit',sans-serif;font-size:.8rem;cursor:pointer;color:var(--muted);transition:all .2s}
+.ccat.active{border-color:var(--forest);background:var(--pale);color:var(--forest);font-weight:600}
+.port-row{display:flex;align-items:center;gap:10px}
+.port-btn{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--forest);background:transparent;font-size:1rem;color:var(--forest);cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700}
+.port-num{font-size:1.05rem;font-weight:700;min-width:26px;text-align:center}
+.submit-btn{width:100%;padding:13px;background:var(--forest);color:#fff;border:none;border-radius:12px;font-family:'Outfit',sans-serif;font-weight:700;font-size:.93rem;cursor:pointer;transition:all .22s;margin-top:8px}
+.submit-btn:hover{background:var(--mid);transform:translateY(-2px)}
+.photo-zone{border:2px dashed var(--sand);border-radius:11px;padding:22px;text-align:center;color:var(--muted);cursor:pointer;transition:all .2s;font-size:.85rem}
+.photo-zone:hover{border-color:var(--forest);background:var(--pale)}
+
+/* ── GOOGLE MAPS PICKER ── */
+.map-picker-wrap{border-radius:12px;overflow:hidden;border:1.5px solid var(--sand);margin-top:6px;position:relative}
+#donorMap{width:100%;height:260px;background:var(--warm)}
+.map-search-box{position:absolute;top:10px;left:10px;right:10px;z-index:10}
+.map-search-input{width:100%;padding:10px 14px;border-radius:10px;border:none;box-shadow:0 4px 16px rgba(0,0,0,.15);font-family:'Outfit',sans-serif;font-size:.88rem;outline:none}
+.map-coords{display:flex;gap:10px;margin-top:8px}
+.coord-box{flex:1;padding:8px 12px;background:var(--pale);border-radius:8px;font-size:.76rem;color:var(--forest);font-weight:600;text-align:center}
+.map-loading{position:absolute;inset:0;background:var(--warm);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-size:.88rem;color:var(--muted)}
+.map-spinner{width:32px;height:32px;border:3px solid var(--pale);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── TABLE ── */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:9px 13px;border-bottom:2px solid var(--cream)}
+td{padding:13px;border-bottom:1px solid var(--cream);font-size:.85rem;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--cream)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 11px;border-radius:20px;font-size:.72rem;font-weight:600}
+.b-available{background:var(--pale);color:var(--green)}
+.b-claimed{background:#fff3e0;color:#e65100}
+.b-transit{background:#e3f2fd;color:#1565c0}
+.b-delivered{background:#e8f5e9;color:#2e7d32}
+.b-expired{background:#fce4ec;color:#c62828}
+.b-veg{background:var(--pale);color:var(--green)}
+.b-nonveg{background:#fce4ec;color:#c62828}
+.b-mixed{background:#fff8e1;color:#e65100}
+
+/* ── GPS TRACK CARD ── */
+.gps-track-card{background:linear-gradient(135deg,var(--forest),var(--ink));border-radius:var(--r);padding:20px;color:#fff;margin-bottom:22px}
+.gps-track-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.gps-track-title{font-size:.92rem;font-weight:600;display:flex;align-items:center;gap:7px}
+.live-badge{background:rgba(116,198,157,.25);color:var(--leaf);font-size:.68rem;font-weight:700;padding:3px 10px;border-radius:20px;border:1px solid rgba(116,198,157,.3);display:flex;align-items:center;gap:4px}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--leaf);animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.gps-mini-map{height:130px;background:rgba(255,255,255,.07);border-radius:12px;border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;margin-bottom:14px;overflow:hidden;position:relative}
+#miniTrackMap{width:100%;height:100%}
+.gps-mini-map-placeholder{text-align:center;color:rgba(255,255,255,.5);font-size:.82rem}
+.gps-status-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gps-stat{background:rgba(255,255,255,.08);border-radius:10px;padding:10px;text-align:center;border:1px solid rgba(255,255,255,.1)}
+.gps-stat p{font-size:.64rem;color:rgba(255,255,255,.5);margin-bottom:3px}
+.gps-stat strong{font-size:.88rem;color:#fff}
+
+/* ── ACTIVITY ── */
+.activity-list{display:flex;flex-direction:column;gap:12px}
+.activity-item{display:flex;align-items:flex-start;gap:12px;padding:13px;background:var(--cream);border-radius:12px}
+.activity-ico{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.95rem;flex-shrink:0}
+.ai-green{background:var(--pale)}
+.ai-orange{background:#fff3e0}
+.ai-blue{background:#e3f2fd}
+.activity-text p{font-size:.85rem;font-weight:500;color:var(--ink)}
+.activity-text span{font-size:.75rem;color:var(--muted)}
+
+/* ── EMPTY STATE ── */
+.empty{text-align:center;padding:44px;color:var(--muted)}
+.empty .e-icon{font-size:2.8rem;margin-bottom:10px}
+.empty h3{font-size:.95rem;color:var(--ink);margin-bottom:5px}
+.empty p{font-size:.83rem}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:28px;right:28px;background:var(--forest);color:#fff;padding:13px 20px;border-radius:12px;font-weight:500;z-index:4000;transform:translateY(80px);opacity:0;transition:all .4s cubic-bezier(.34,1.56,.64,1);box-shadow:0 8px 28px rgba(26,61,43,.3);font-size:.88rem}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1100px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .form-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){.stats-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar" id="sidebar">
+  <a class="sb-logo" href="../index.html">
+    <div class="sb-logo-mark">🍽️</div>
+    <span class="sb-logo-text">KindnessTable</span>
+  </a>
+
+  <span class="sb-section">Menu</span>
+  <button class="nav-item active" onclick="showPage('overview',this)"><span class="ico">📊</span> Overview</button>
+  <button class="nav-item" id="nav-donate" onclick="showPage('donate',this)"><span class="ico">🍱</span> Post Donation</button>
+  <button class="nav-item" id="nav-mydonations" onclick="showPage('mydonations',this)"><span class="ico">📋</span> My Donations</button>
+  <button class="nav-item" id="nav-tracking" onclick="showPage('tracking',this)"><span class="ico">📍</span> GPS Tracking</button>
+  <button class="nav-item" id="nav-activity" onclick="showPage('activity',this)"><span class="ico">🔔</span> Notifications</button>
+
+  <span class="sb-section">Account</span>
+  <button class="nav-item" onclick="showPage('profile',this)"><span class="ico">👤</span> Profile</button>
+  <a class="nav-item" href="../php/logout.php"><span class="ico">🚪</span> Logout</a>
+
+  <div class="sb-bottom">
+    <div class="sb-user">
+      <div class="sb-avatar">G</div>
+      <div class="sb-user-info">
+        <p>Logged in as Donor</p>
+        <strong>Grand Palace Hotel</strong>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<main class="main">
+
+  <!-- ══ OVERVIEW PAGE ══ -->
+  <div class="page active" id="page-overview">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Good Morning! 👋</h1>
+        <p>Here's your donation summary for today</p>
+      </div>
+      <div class="topbar-right">
+        <button class="notif-btn" onclick="showPage('activity',null)">🔔<span class="notif-dot"></span></button>
+        <button class="btn btn-forest" onclick="showPage('donate',null)">+ Post Donation</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon si-green">🍱</div>
+        <div class="stat-num" id="st1">0</div>
+        <div class="stat-lbl">Total Donations</div>
+        <div class="stat-change">↑ 3 this week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon si-orange">✅</div>
+        <div class="stat-num" id="st2">0</div>
+        <div class="stat-lbl">Claimed by NGOs</div>
+        <div class="stat-change">↑ 2 this week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon si-blue">🚚</div>
+        <div class="stat-num" id="st3">0</div>
+        <div class="stat-lbl">Delivered</div>
+        <div class="stat-change">↑ 1 today</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon si-purple">👥</div>
+        <div class="stat-num" id="st4">0</div>
+        <div class="stat-lbl">People Fed</div>
+        <div class="stat-change">↑ 75 this week</div>
+      </div>
+    </div>
+
+    <!-- GPS Active Delivery Banner -->
+    <div class="gps-track-card">
+      <div class="gps-track-header">
+        <span class="gps-track-title">📍 Active GPS Delivery</span>
+        <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+      </div>
+      <div class="gps-mini-map">
+        <div id="miniTrackMap">
+          <div class="gps-mini-map-placeholder">
+            <div style="font-size:2rem;margin-bottom:6px">🗺️</div>
+            <div>Live map loads after Google Maps API is configured</div>
+          </div>
+        </div>
+      </div>
+      <div class="gps-status-row">
+        <div class="gps-stat"><p>Rider</p><strong>Ravi Kumar</strong></div>
+        <div class="gps-stat"><p>ETA</p><strong id="overviewEta" style="color:var(--leaf)">18 min</strong></div>
+        <div class="gps-stat"><p>Distance</p><strong>1.8 km left</strong></div>
+      </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="adminPanel" class="card" style="display:none;">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title">Active Deliveries Control Panel</div>
+          <div class="card-sub">All current logistics runs on the platform</div>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Food Item</th>
+              <th>Donor</th>
+              <th>NGO</th>
+              <th>Rider</th>
+              <th>Status</th>
+              <th>Pickup Address</th>
+              <th>Dropoff Address</th>
+            </tr>
+          </thead>
+          <tbody id="adminDeliveriesBody">
+            <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">Loading active deliveries...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Recent + Quick Actions -->
+    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:22px">
+      <div class="card">
+        <div class="card-hdr">
+          <div><div class="card-title">Recent Donations</div><div class="card-sub">Your last 5 posts</div></div>
+          <button class="btn btn-sm btn-forest" onclick="showPage('mydonations',null)">View All</button>
+        </div>
+        <div id="recentList"></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">Quick Actions</div></div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button class="btn btn-forest" style="justify-content:flex-start;border-radius:11px" onclick="showPage('donate',null)">🍱 Post New Donation</button>
+          <button class="btn btn-ghost" style="justify-content:flex-start;border-radius:11px" onclick="showPage('mydonations',null)">📋 View My Donations</button>
+          <button class="btn btn-ghost" style="justify-content:flex-start;border-radius:11px" onclick="showPage('tracking',null)">📍 Track GPS Deliveries</button>
+          <button class="btn btn-ghost" style="justify-content:flex-start;border-radius:11px" onclick="showPage('activity',null)">🔔 Check Notifications</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ POST DONATION PAGE ══ -->
+  <div class="page" id="page-donate">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Post a Donation 🍱</h1>
+        <p>Fill in food details and pin your exact GPS pickup location</p>
+      </div>
+    </div>
+
+    <div class="card" style="max-width:720px">
+      <div class="form-grid">
+
+        <div class="fg full">
+          <label class="flabel">Food Name *</label>
+          <input type="text" class="finput" id="foodName" placeholder="e.g. Leftover Biryani, Veg Thali"/>
+        </div>
+
+        <div class="fg full">
+          <label class="flabel">Category *</label>
+          <div class="cat-row">
+            <button class="ccat active" onclick="pickCat(this,'veg')">🥗 Veg</button>
+            <button class="ccat" onclick="pickCat(this,'nonveg')">🍗 Non-Veg</button>
+            <button class="ccat" onclick="pickCat(this,'mixed')">🍱 Mixed</button>
+          </div>
+          <input type="hidden" id="catVal" value="veg"/>
+        </div>
+
+        <div class="fg">
+          <label class="flabel">Number of Portions *</label>
+          <div class="port-row">
+            <button class="port-btn" onclick="chgPort(-1)">−</button>
+            <span class="port-num" id="portNum">5</span>
+            <button class="port-btn" onclick="chgPort(1)">+</button>
+            <span style="color:var(--muted);font-size:.8rem">≈ <span id="feedsN">125</span> people</span>
+          </div>
+          <input type="hidden" id="portVal" value="5"/>
+        </div>
+
+        <div class="fg">
+          <label class="flabel">Expiry Time *</label>
+          <input type="time" class="finput" id="expTime"/>
+        </div>
+
+        <div class="fg full">
+          <label class="flabel">Description / Notes</label>
+          <textarea class="ftextarea" id="foodDesc" placeholder="Any pickup instructions, allergens, packaging details..."></textarea>
+        </div>
+
+        <!-- ── GOOGLE MAPS PICKUP SELECTOR ── -->
+        <div class="fg full">
+          <label class="flabel">📍 GPS Pickup Location * <span style="color:var(--muted);font-weight:400">(click map to pin exact location)</span></label>
+          <div class="map-picker-wrap">
+            <div class="map-search-box">
+              <input type="text" id="mapSearchInput" class="map-search-input" placeholder="🔍 Search address or click on map to pin location"/>
+            </div>
+            <div id="donorMap">
+              <div class="map-loading" id="mapLoading">
+                <div class="map-spinner"></div>
+                <span>Loading Google Maps...</span>
+              </div>
+            </div>
+          </div>
+          <div class="map-coords">
+            <div class="coord-box">📍 Lat: <span id="latDisplay">—</span></div>
+            <div class="coord-box">📍 Lng: <span id="lngDisplay">—</span></div>
+            <div class="coord-box" id="addrDisplay" style="flex:2;text-align:left">Address: tap map to set</div>
+          </div>
+          <input type="hidden" id="pickupLat" value="0"/>
+          <input type="hidden" id="pickupLng" value="0"/>
+          <input type="hidden" id="pickupAddr" value=""/>
+        </div>
+
+        <div class="fg full">
+          <label class="flabel">Food Photo (optional)</label>
+          <div class="photo-zone" id="photoZone" onclick="triggerPhotoUpload()">
+            📷 Click to upload a photo of the food
+          </div>
+          <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="previewPhoto(this)"/>
+        </div>
+
+      </div>
+      <button class="submit-btn" onclick="postDonation()">🍽️ Post Donation with GPS Location</button>
+    </div>
+  </div>
+
+  <!-- ══ MY DONATIONS PAGE ══ -->
+  <div class="page" id="page-mydonations">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>My Donations 📋</h1>
+        <p>All your food donations and real-time status</p>
+      </div>
+      <button class="btn btn-forest" onclick="showPage('donate',null)">+ New Donation</button>
+    </div>
+    <div class="card">
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Food Name</th>
+              <th>Category</th>
+              <th>Portions</th>
+              <th>GPS Location</th>
+              <th>Posted</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="donationsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ GPS TRACKING PAGE ══ -->
+  <div class="page" id="page-tracking">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>GPS Tracking 📍</h1>
+        <p>Track your food delivery in real time on Google Maps</p>
+      </div>
+      <span class="live-badge" style="background:var(--pale);color:var(--green);border:1px solid var(--leaf);padding:6px 14px;border-radius:20px;font-size:.78rem;font-weight:700;display:flex;align-items:center;gap:6px"><span class="live-dot" style="background:var(--green)"></span>LIVE TRACKING</span>
+    </div>
+
+    <!-- Full GPS Map -->
+    <div class="card" style="padding:0;overflow:hidden">
+      <div id="trackingMap" style="width:100%;height:420px;background:linear-gradient(135deg,#b7dfbb,#6cbf9e);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px">
+        <div style="font-size:3.5rem">🗺️</div>
+        <div style="font-weight:700;color:var(--forest);font-size:1.05rem">Google Maps Live Tracking</div>
+        <div style="font-size:.85rem;color:var(--forest);opacity:.75;text-align:center;max-width:360px;padding:0 20px">Add <code>YOUR_GOOGLE_MAPS_API_KEY</code> in the script tag to enable live GPS tracking with real rider position</div>
+      </div>
+    </div>
+
+    <!-- Delivery Details -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">📍 Delivery Status</div></div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <!-- Timeline -->
+          <div style="display:flex;align-items:center">
+            <div style="text-align:center;flex:1">
+              <div style="width:32px;height:32px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 5px;font-size:.85rem">✓</div>
+              <div style="font-size:.68rem;font-weight:600;color:var(--muted)">Confirmed</div>
+            </div>
+            <div style="flex:1;height:2px;background:var(--green)"></div>
+            <div style="text-align:center;flex:1">
+              <div style="width:32px;height:32px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 5px;font-size:.85rem">✓</div>
+              <div style="font-size:.68rem;font-weight:600;color:var(--muted)">Picked Up</div>
+            </div>
+            <div style="flex:1;height:2px;background:var(--green)"></div>
+            <div style="text-align:center;flex:1">
+              <div style="width:32px;height:32px;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 5px;font-size:.85rem;animation:blink 1.4s infinite">📍</div>
+              <div style="font-size:.68rem;font-weight:600;color:var(--muted)">In Transit</div>
+            </div>
+            <div style="flex:1;height:2px;background:var(--sand)"></div>
+            <div style="text-align:center;flex:1">
+              <div style="width:32px;height:32px;border-radius:50%;background:var(--sand);color:var(--muted);display:flex;align-items:center;justify-content:center;margin:0 auto 5px;font-size:.85rem">📦</div>
+              <div style="font-size:.68rem;font-weight:600;color:var(--muted)">Delivered</div>
+            </div>
+          </div>
+          <div style="background:var(--cream);border-radius:11px;padding:14px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+              <span style="font-size:.8rem;color:var(--muted)">From</span>
+              <span style="font-size:.8rem;font-weight:600">Grand Palace Hotel, MG Road</span>
+            </div>
+            <div style="display:flex;justify-content:space-between">
+              <span style="font-size:.8rem;color:var(--muted)">To</span>
+              <span style="font-size:.8rem;font-weight:600">City Shelter, Alkapuri</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">🚴 Rider Info</div></div>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:14px;background:var(--cream);border-radius:12px">
+          <div style="width:46px;height:46px;background:var(--forest);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:#fff;flex-shrink:0">🚴</div>
+          <div>
+            <div style="font-weight:600;font-size:.92rem">Ravi Kumar</div>
+            <div style="font-size:.78rem;color:var(--muted)">+91 90000 12345</div>
+          </div>
+          <button class="btn btn-sm btn-forest" style="margin-left:auto" onclick="showToast('📞 Calling Ravi...')">📞 Call</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+          <div style="background:var(--pale);border-radius:10px;padding:12px;text-align:center">
+            <p style="font-size:.67rem;color:var(--muted);margin-bottom:3px">Distance</p>
+            <strong style="font-size:.9rem">3.2 km</strong>
+          </div>
+          <div style="background:var(--pale);border-radius:10px;padding:12px;text-align:center">
+            <p style="font-size:.67rem;color:var(--muted);margin-bottom:3px">ETA</p>
+            <strong style="font-size:.9rem;color:var(--green)" id="trackEta">18 min</strong>
+          </div>
+          <div style="background:var(--pale);border-radius:10px;padding:12px;text-align:center">
+            <p style="font-size:.67rem;color:var(--muted);margin-bottom:3px">Speed</p>
+            <strong style="font-size:.9rem">22 km/h</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ NOTIFICATIONS PAGE ══ -->
+  <div class="page" id="page-activity">
+    <div class="topbar">
+      <div class="topbar-left"><h1>Notifications 🔔</h1><p>Updates on your donations</p></div>
+    </div>
+    <div class="card">
+      <div class="activity-list" id="activityList">
+        <div class="activity-item">
+          <div class="activity-ico ai-green">✅</div>
+          <div class="activity-text">
+            <p>Your donation <strong>"Leftover Biryani"</strong> was claimed by City Shelter NGO</p>
+            <span>2 hours ago</span>
+          </div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-ico ai-blue">📍</div>
+          <div class="activity-text">
+            <p>GPS Delivery update — Rider Ravi Kumar is <strong>1.8 km away</strong> from City Shelter</p>
+            <span>35 minutes ago</span>
+          </div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-ico ai-orange">🚚</div>
+          <div class="activity-text">
+            <p>Delivery confirmed for <strong>"Veg Pulao"</strong> — 30 portions delivered successfully!</p>
+            <span>Yesterday at 6:30 PM</span>
+          </div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-ico ai-green">🍱</div>
+          <div class="activity-text">
+            <p>You posted <strong>"Paneer Butter Masala"</strong> — 25 portions available with GPS pickup</p>
+            <span>2 days ago</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PROFILE PAGE ══ -->
+  <div class="page" id="page-profile">
+    <div class="topbar">
+      <div class="topbar-left"><h1>My Profile 👤</h1><p>Update your account and GPS location</p></div>
+    </div>
+    <div class="card" style="max-width:580px">
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--cream)">
+        <div style="width:68px;height:68px;background:var(--forest);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.7rem;color:#fff;font-weight:700">G</div>
+        <div>
+          <h3 style="font-size:1.05rem;color:var(--forest)">Grand Palace Hotel</h3>
+          <p style="color:var(--muted);font-size:.84rem">Donor Account · MG Road, Vadodara</p>
+        </div>
+      </div>
+      <div class="fg"><label class="flabel">Organization / Full Name</label><input type="text" class="finput" placeholder="Grand Palace Hotel"/></div>
+      <div class="fg"><label class="flabel">Email</label><input type="email" class="finput" placeholder="hotel@example.com"/></div>
+      <div class="fg"><label class="flabel">Phone</label><input type="tel" class="finput" placeholder="+91 98765 43210"/></div>
+      <div class="fg"><label class="flabel">Address</label><textarea class="ftextarea" placeholder="Full address..."></textarea></div>
+      <div class="fg">
+        <label class="flabel">📍 Default GPS Location</label>
+        <div style="height:180px;background:var(--warm);border-radius:11px;border:1.5px solid var(--sand);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--muted);font-size:.84rem">
+          <span style="font-size:2rem">🗺️</span>
+          <span>Map loads after Google Maps API is added</span>
+        </div>
+      </div>
+      <button class="submit-btn" onclick="showToast('✅ Profile updated successfully!')">Save Changes</button>
+    </div>
+  </div>
+
+</main>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE DATA ─────────────────────────────────
+let myDonations = [];
+let pickerMap, pickerMarker;
+let trackMap, trackMarker, donorMarker, ngoMarker, routeLine;
+let trackingInterval;
+
+// ── PAGE NAVIGATION ──────────────────────────────
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  // Init picker map when donate page shown
+  if (name === 'donate') {
+    setTimeout(initPickerMap, 100);
+  }
+}
+
+// ── RENDER DONATIONS TABLE ───────────────────────
+function renderTable() {
+  const tbody = document.getElementById('donationsBody');
+  if (!myDonations.length) { tbody.innerHTML = '<tr><td colspan="8"><div class="empty"><div class="e-icon">🍽️</div><h3>No donations yet</h3><p>Post your first donation!</p></div></td></tr>'; return; }
+  tbody.innerHTML = myDonations.map((d,i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>${d.name}</strong></td>
+      <td><span class="badge b-${d.cat}">${d.cat==='veg'?'🥗 Veg':d.cat==='nonveg'?'🍗 Non-Veg':'🍱 Mixed'}</span></td>
+      <td>👥 ${d.portions}</td>
+      <td><span style="font-size:.78rem">📍 ${d.loc}</span></td>
+      <td>${d.date}</td>
+      <td><span class="badge b-${d.status}">${d.status.replace('_',' ').replace(/^\w/,c=>c.toUpperCase())}</span></td>
+      <td>
+        <button class="btn btn-sm btn-ghost" onclick="showToast('📍 GPS: ${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}')">📍 GPS</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ── RENDER RECENT (OVERVIEW) ─────────────────────
+function renderRecent() {
+  const el = document.getElementById('recentList');
+  el.innerHTML = myDonations.slice(0,4).map(d => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--cream)">
+      <div>
+        <div style="font-size:.86rem;font-weight:600">${d.name}</div>
+        <div style="font-size:.75rem;color:var(--muted)">👥 ${d.portions} portions · ${d.date}</div>
+      </div>
+      <span class="badge b-${d.status}">${d.status.replace('_',' ')}</span>
+    </div>
+  `).join('');
+}
+
+// ── ANIMATE STATS ────────────────────────────────
+function countUp(id, target, sfx='') {
+  let c=0;
+  const t = setInterval(()=>{ c=Math.min(c+Math.ceil(target/40),target); document.getElementById(id).textContent=c.toLocaleString()+sfx; if(c>=target)clearInterval(t); }, 35);
+}
+
+// ── LOAD DASHBOARD DATA FROM PHP ──────────────────
+async function loadDonorDashboard() {
+  try {
+    // 1. Fetch stats
+    const statsRes = await fetch('../php/gps.php?action=get_stats');
+    const statsData = await statsRes.json();
+    if (statsData.success) {
+      const s = statsData.data;
+      countUp('st1', s.total_donations || 0);
+      countUp('st2', s.claimed_donations || 0);
+      countUp('st3', s.delivered_donations || 0);
+      countUp('st4', s.people_fed || 0);
+    }
+
+    // 2. Fetch donations list
+    const listRes = await fetch('../php/gps.php?action=get_donor_donations');
+    const listData = await listRes.json();
+    if (listData.success) {
+      myDonations = listData.data.map(d => ({
+        id: parseInt(d.id),
+        name: d.food_name,
+        cat: d.category,
+        portions: parseInt(d.portions),
+        loc: d.pickup_address,
+        lat: parseFloat(d.pickup_lat),
+        lng: parseFloat(d.pickup_lng),
+        date: new Date(d.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' }),
+        status: d.status,
+        delivery_id: d.delivery_id ? parseInt(d.delivery_id) : null,
+        rider_name: d.rider_name,
+        rider_phone: d.rider_phone
+      }));
+      
+      renderTable();
+      renderRecent();
+
+      // 3. Init Active Tracking Maps
+      const activeDel = myDonations.find(d => ['in_transit', 'claimed', 'picked_up'].includes(d.status));
+      const trackingCard = document.querySelector('.gps-track-card');
+      if (activeDel && activeDel.delivery_id) {
+        if (trackingCard) trackingCard.style.display = 'block';
+        setTimeout(() => initTrackingMap('miniTrackMap'), 100);
+        setTimeout(() => initTrackingMap('trackingMap'), 100);
+      } else {
+        if (trackingCard) trackingCard.style.display = 'none';
+      }
+    }
+  } catch(e) {
+    console.error('Failed to load donor dashboard data:', e);
+  }
+}
+
+// ── FORM HELPERS ─────────────────────────────────
+function pickCat(el, val) {
+  el.closest('.cat-row').querySelectorAll('.ccat').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('catVal').value = val;
+}
+
+let portions = 5;
+function chgPort(d) {
+  portions = Math.max(1, portions + d);
+  document.getElementById('portNum').textContent = portions;
+  document.getElementById('feedsN').textContent  = portions * 25;
+  document.getElementById('portVal').value       = portions;
+}
+
+// Set default expiry
+const nn = new Date(); nn.setHours(nn.getHours()+3);
+document.getElementById('expTime').value = `${String(nn.getHours()).padStart(2,'0')}:${String(nn.getMinutes()).padStart(2,'0')}`;
+
+// ── PHOTO UPLOAD ─────────────────────────────────
+function triggerPhotoUpload() { document.getElementById('photoInput').click(); }
+function previewPhoto(input) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const zone = document.getElementById('photoZone');
+    zone.innerHTML = `<img src="${e.target.result}" style="max-height:120px;border-radius:8px;object-fit:cover"/>`;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+// ── LEAFLET PICKER MAP ────────────────────────────
+function initPickerMap() {
+  if (pickerMap) return;
+  document.getElementById('mapLoading').style.display = 'none';
+
+  // Default: Vadodara, Gujarat
+  const defaultPos = [22.3072, 73.1812];
+
+  pickerMap = L.map('donorMap').setView(defaultPos, 14);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(pickerMap);
+
+  pickerMarker = L.marker(defaultPos, { draggable: true }).addTo(pickerMap);
+  setPickupPin(defaultPos[0], defaultPos[1]);
+
+  pickerMap.on('click', e => {
+    const lat = e.latlng.lat;
+    const lng = e.latlng.lng;
+    pickerMarker.setLatLng([lat, lng]);
+    setPickupPin(lat, lng);
+  });
+
+  pickerMarker.on('dragend', () => {
+    const pos = pickerMarker.getLatLng();
+    setPickupPin(pos.lat, pos.lng);
+  });
+
+  // Search Address Event Listener
+  let searchTimeout;
+  const searchInput = document.getElementById('mapSearchInput');
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(async () => {
+      const q = searchInput.value.trim();
+      if (q.length < 3) return;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1`);
+        const results = await res.json();
+        if (results.length > 0) {
+          const lat = parseFloat(results[0].lat);
+          const lng = parseFloat(results[0].lon);
+          pickerMap.setView([lat, lng], 16);
+          pickerMarker.setLatLng([lat, lng]);
+          setPickupPin(lat, lng, results[0].display_name);
+        }
+      } catch(e) {
+        console.error(e);
+      }
+    }, 600);
+  });
+
+  // User Current Location
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      const userPos = [pos.coords.latitude, pos.coords.longitude];
+      pickerMap.setView(userPos, 14);
+      pickerMarker.setLatLng(userPos);
+      setPickupPin(userPos[0], userPos[1]);
+    }, () => {}, { timeout: 3000 });
+  }
+}
+
+async function setPickupPin(lat, lng, address = null) {
+  document.getElementById('latDisplay').textContent = lat.toFixed(6);
+  document.getElementById('lngDisplay').textContent = lng.toFixed(6);
+  document.getElementById('pickupLat').value = lat;
+  document.getElementById('pickupLng').value = lng;
+
+  if (address) {
+    document.getElementById('addrDisplay').textContent = '📍 ' + address;
+    document.getElementById('pickupAddr').value = address;
+    document.getElementById('mapSearchInput').value = address;
+  } else {
+    document.getElementById('addrDisplay').textContent = '📍 Fetching address...';
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+      const result = await res.json();
+      if (result && result.display_name) {
+        const addr = result.display_name;
+        document.getElementById('addrDisplay').textContent = '📍 ' + addr;
+        document.getElementById('pickupAddr').value = addr;
+        document.getElementById('mapSearchInput').value = addr;
+      } else {
+        const fallback = `Coordinates: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        document.getElementById('addrDisplay').textContent = '📍 ' + fallback;
+        document.getElementById('pickupAddr').value = fallback;
+        document.getElementById('mapSearchInput').value = fallback;
+      }
+    } catch(e) {
+      const fallback = `Coordinates: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      document.getElementById('addrDisplay').textContent = '📍 ' + fallback;
+      document.getElementById('pickupAddr').value = fallback;
+      document.getElementById('mapSearchInput').value = fallback;
+    }
+  }
+}
+
+// ── LEAFLET TRACKING MAP ─────────────────────────
+async function initTrackingMap(mapId) {
+  const activeDel = myDonations.find(d => ['in_transit', 'claimed', 'picked_up'].includes(d.status));
+  if (!activeDel || !activeDel.delivery_id) return;
+
+  const mapContainer = document.getElementById(mapId);
+  if (!mapContainer) return;
+  mapContainer.innerHTML = ''; // Clear placeholder
+
+  try {
+    const res = await fetch(`../php/gps.php?action=get_rider_location&delivery_id=${activeDel.delivery_id}`);
+    const data = await res.json();
+    if (!data.success) {
+      mapContainer.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted)"><h3>No live tracking details yet.</h3></div>`;
+      return;
+    }
+
+    const { rider, pickup, dropoff, delivery } = data.data;
+
+    // Set UI elements
+    const overviewEta = document.getElementById('overviewEta');
+    const trackEta = document.getElementById('trackEta');
+    if (overviewEta) overviewEta.textContent = delivery.eta_minutes + ' min';
+    if (trackEta) trackEta.textContent = delivery.eta_minutes + ' min';
+
+    // Init map
+    const map = L.map(mapId).setView([rider.lat || pickup.lat, rider.lng || pickup.lng], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Markers
+    L.marker([pickup.lat, pickup.lng]).addTo(map).bindPopup('🏨 Pickup: ' + pickup.address);
+    L.marker([dropoff.lat, dropoff.lng]).addTo(map).bindPopup('🏛️ Dropoff: ' + dropoff.address);
+    
+    if (rider.lat && rider.lng) {
+      trackMarker = L.marker([rider.lat, rider.lng], {
+        icon: L.icon({
+          iconUrl: 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png',
+          iconSize: [32, 32],
+          iconAnchor: [16, 32]
+        })
+      }).addTo(map).bindPopup('🚴 Rider: ' + rider.name + ' (' + rider.phone + ')');
+    }
+
+    // Get Route from OSRM
+    try {
+      const routeRes = await fetch(`https://router.project-osrm.org/route/v1/driving/${pickup.lng},${pickup.lat};${dropoff.lng},${dropoff.lat}?overview=full&geometries=geojson`);
+      const routeData = await routeRes.json();
+      if (routeData.routes && routeData.routes.length > 0) {
+        L.geoJSON(routeData.routes[0].geometry, {
+          style: { color: '#3d2314', weight: 4, opacity: 0.8 }
+        }).addTo(map);
+      }
+    } catch(e) {
+      L.polyline([[pickup.lat, pickup.lng], [dropoff.lat, dropoff.lng]], { color: '#3d2314', weight: 4 }).addTo(map);
+    }
+
+    // Fit bounds
+    const bounds = L.latLngBounds([[pickup.lat, pickup.lng], [dropoff.lat, dropoff.lng]]);
+    if (rider.lat && rider.lng) bounds.extend([rider.lat, rider.lng]);
+    map.fitBounds(bounds, { padding: [15, 15] });
+
+    // Start polling position updates
+    startTrackingPoll(activeDel.delivery_id);
+
+  } catch(e) {
+    console.error('Failed to init tracking map:', e);
+  }
+}
+
+function startTrackingPoll(deliveryId) {
+  clearInterval(trackingInterval);
+  trackingInterval = setInterval(async () => {
+    try {
+      const res = await fetch(`../php/gps.php?action=get_rider_location&delivery_id=${deliveryId}`);
+      const data = await res.json();
+      if (data.success) {
+        const { rider, delivery } = data.data;
+        if (trackMarker && rider.lat && rider.lng) {
+          trackMarker.setLatLng([rider.lat, rider.lng]);
+        }
+        const overviewEta = document.getElementById('overviewEta');
+        const trackEta = document.getElementById('trackEta');
+        if (overviewEta) overviewEta.textContent = delivery.eta_minutes + ' min';
+        if (trackEta) trackEta.textContent = delivery.eta_minutes + ' min';
+        
+        if (delivery.status === 'delivered') {
+          clearInterval(trackingInterval);
+          showToast('🎉 Donation successfully delivered!');
+          loadDonorDashboard();
+        }
+      }
+    } catch(e) {
+      console.error('Error polling rider location:', e);
+    }
+  }, 10000);
+}
+
+// ── POST DONATION via PHP ─────────────────────────
+async function postDonation() {
+  const name  = document.getElementById('foodName').value.trim();
+  const lat   = parseFloat(document.getElementById('pickupLat').value);
+  const lng   = parseFloat(document.getElementById('pickupLng').value);
+  const addr  = document.getElementById('pickupAddr').value.trim();
+  const cat   = document.getElementById('catVal').value;
+  const expiry= document.getElementById('expTime').value;
+  const desc  = document.getElementById('foodDesc').value.trim();
+  const photoFile = document.getElementById('photoInput').files[0];
+
+  if (!name)         { showToast('⚠️ Please enter a food name.');    return; }
+  if (!expiry)       { showToast('⚠️ Please set an expiry time.');   return; }
+  if (lat===0||lng===0){ showToast('⚠️ Please pin your GPS location on the map.'); return; }
+
+  const fd = new FormData();
+  fd.append('food_name', name);
+  fd.append('category', cat);
+  fd.append('portions', portions);
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  const localDateStr = `${year}-${month}-${day}`;
+  fd.append('expiry_time', localDateStr + ' ' + expiry);
+  fd.append('description', desc);
+  fd.append('pickup_address', addr);
+  fd.append('pickup_lat', lat);
+  fd.append('pickup_lng', lng);
+  if (photoFile) fd.append('photo', photoFile);
+
+  try {
+    const res = await fetch('../php/donate.php', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.success) {
+      showToast('🍽️ Donation posted with GPS location! NGOs notified 📍');
+      // Reset form
+      document.getElementById('foodName').value = '';
+      document.getElementById('foodDesc').value = '';
+      document.getElementById('photoZone').innerHTML = '📷 Click to upload a photo of the food';
+      document.getElementById('latDisplay').textContent = '—';
+      document.getElementById('lngDisplay').textContent = '—';
+      document.getElementById('addrDisplay').textContent = 'Address: tap map to set';
+      document.getElementById('pickupLat').value = '0';
+      document.getElementById('pickupLng').value = '0';
+      portions = 5;
+      document.getElementById('portNum').textContent = '5';
+      document.getElementById('feedsN').textContent  = '125';
+      if (pickerMarker) pickerMarker.setLatLng([22.3072, 73.1812]);
+
+      // Reload
+      await loadDonorDashboard();
+      showPage('mydonations', null);
+    } else {
+      showToast('❌ ' + data.message);
+    }
+  } catch(e) {
+    showToast('❌ Failed to post donation. Make sure Apache is running.');
+  }
+}
+
+// ── TOAST ────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+// ── GOOGLE SIGN-IN & PROFILE CHECK ────────────
+let userProfile = null;
+
+async function checkUserProfile() {
+  try {
+    const res = await fetch('../php/gps.php?action=get_profile');
+    const data = await res.json();
+    if (data.success) {
+      userProfile = data.data;
+      if (userProfile.role === 'admin') {
+        setupAdminDashboard();
+      } else {
+        loadDonorDashboard();
+      }
+    } else {
+      loadDonorDashboard();
+    }
+  } catch (e) {
+    console.error('Failed to check user profile:', e);
+    loadDonorDashboard();
+  }
+}
+
+function setupAdminDashboard() {
+  const avatar = document.querySelector('.sb-avatar');
+  if (avatar) avatar.textContent = 'A';
+  const sbUserInfo = document.querySelector('.sb-user-info');
+  if (sbUserInfo) {
+    sbUserInfo.innerHTML = `<p>Logged in as Admin</p><strong>${userProfile.name}</strong>`;
+  }
+  
+  const toHide = ['nav-donate', 'nav-mydonations', 'nav-tracking', 'nav-activity'];
+  toHide.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  const h1 = document.querySelector('.topbar-left h1');
+  const p = document.querySelector('.topbar-left p');
+  if (h1) h1.textContent = 'Admin Control Panel 👋';
+  if (p) p.textContent = 'Logistics monitoring dashboard';
+  
+  const topbarBtn = document.querySelector('.topbar-right .btn-forest');
+  if (topbarBtn) topbarBtn.style.display = 'none';
+
+  const statsGrid = document.querySelector('.stats-grid');
+  if (statsGrid) statsGrid.style.display = 'none';
+  
+  const gpsTrackCard = document.querySelector('.gps-track-card');
+  if (gpsTrackCard) gpsTrackCard.style.display = 'none';
+  
+  const donorOverviewGrid = document.querySelector('#page-overview > div[style*="grid-template-columns"]');
+  if (donorOverviewGrid) donorOverviewGrid.style.display = 'none';
+
+  const adminPanel = document.getElementById('adminPanel');
+  if (adminPanel) adminPanel.style.display = 'block';
+
+  loadAdminDeliveries();
+}
+
+async function loadAdminDeliveries() {
+  try {
+    const res = await fetch('../php/gps.php?action=get_all_deliveries');
+    const data = await res.json();
+    if (data.success) {
+      const tbody = document.getElementById('adminDeliveriesBody');
+      const list = data.data;
+      if (!list || list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">No active deliveries found</td></tr>';
+        return;
+      }
+      
+      tbody.innerHTML = list.map(d => {
+        const riderName = d.rider_name ? `<strong>${d.rider_name}</strong><br><span style="font-size:0.75rem;color:var(--muted)">${d.rider_phone || ''}</span>` : '<span style="color:var(--muted)">Unassigned</span>';
+        const statusBadge = `
+          <span class="badge b-${d.status}">
+            ${d.status.replace('_', ' ').replace(/^\w/, c => c.toUpperCase())}
+          </span>
+        `;
+        return `
+          <tr>
+            <td>#${d.delivery_id}</td>
+            <td><strong>${d.food_name}</strong><br><span style="font-size:0.75rem;color:var(--muted)">${d.portions} portions</span></td>
+            <td><strong>${d.donor_name}</strong><br><span style="font-size:0.75rem;color:var(--muted)">${d.donor_phone || ''}</span></td>
+            <td><strong>${d.ngo_name}</strong><br><span style="font-size:0.75rem;color:var(--muted)">${d.ngo_phone || ''}</span></td>
+            <td>${riderName}</td>
+            <td>${statusBadge}</td>
+            <td><span style="font-size:0.78rem">📍 ${d.pickup_address}</span></td>
+            <td><span style="font-size:0.78rem">📍 ${d.dropoff_address}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+  } catch(e) {
+    console.error('Failed to load admin deliveries:', e);
+  }
+}
+
+// ── ON LOAD ──────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  checkUserProfile();
+});
+</script>
+</body>
+</html>

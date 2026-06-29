@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NGO Dashboard – Kindness Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<!-- Leaflet CSS & JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --ink:#0d1f13;--navy:#0d2137;--blue:#1565c0;--blue-mid:#1976d2;
+  --blue-pale:#e3f2fd;--forest:#1a3d2b;--green:#2d6a4f;--leaf:#74c69d;
+  --pale:#d8f3dc;--cream:#f8f4ec;--warm:#f0e9d6;--sand:#e0d5c0;
+  --orange:#e07b54;--amber:#f4a35a;--white:#fff;--muted:#6b7a6f;
+  --r:16px;--sh:0 8px 32px rgba(13,31,19,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Outfit',sans-serif;background:var(--cream);color:var(--ink);display:flex;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{width:255px;background:var(--navy);min-height:100vh;padding:26px 18px;display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:100}
+.sb-logo{display:flex;align-items:center;gap:10px;margin-bottom:36px;text-decoration:none}
+.sb-logo-mark{width:40px;height:40px;background:rgba(255,255,255,.12);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.25rem}
+.sb-logo-text{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700;color:#fff}
+.sb-section{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.35);margin:18px 0 6px 12px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:11px;color:rgba(255,255,255,.68);font-size:.88rem;font-weight:500;transition:all .2s;margin-bottom:3px;cursor:pointer;border:none;background:none;width:100%;text-align:left;text-decoration:none}
+.nav-item:hover{background:rgba(255,255,255,.1);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.15);color:#fff;font-weight:600}
+.nav-item .ico{font-size:1.05rem;width:20px;text-align:center}
+.sb-bottom{margin-top:auto}
+.sb-user{background:rgba(255,255,255,.09);border-radius:13px;padding:13px;display:flex;align-items:center;gap:10px}
+.sb-avatar{width:36px;height:36px;background:var(--blue-mid);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.95rem;color:#fff;font-weight:700;flex-shrink:0}
+.sb-user-info p{font-size:.67rem;color:rgba(255,255,255,.5)}
+.sb-user-info strong{font-size:.82rem;color:#fff}
+
+/* ── MAIN ── */
+.main{margin-left:255px;flex:1;padding:28px 32px;min-height:100vh}
+.page{display:none}.page.active{display:block}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:14px}
+.topbar-left h1{font-family:'Cormorant Garamond',serif;font-size:1.75rem;color:var(--navy)}
+.topbar-left p{color:var(--muted);font-size:.87rem;margin-top:2px}
+.topbar-right{display:flex;align-items:center;gap:11px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 22px;border-radius:50px;border:none;font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .25s}
+.btn-navy{background:var(--navy);color:#fff}.btn-navy:hover{background:#162d4a;transform:translateY(-2px)}
+.btn-forest{background:var(--forest);color:#fff}.btn-forest:hover{background:var(--green);transform:translateY(-2px)}
+.btn-orange{background:var(--orange);color:#fff}.btn-orange:hover{background:var(--amber)}
+.btn-ghost{background:var(--warm);color:var(--ink)}.btn-ghost:hover{background:var(--sand)}
+.btn-sm{padding:7px 15px;font-size:.78rem}
+.search-bar{display:flex;align-items:center;gap:8px;background:#fff;border-radius:50px;padding:8px 16px;box-shadow:var(--sh)}
+.search-bar input{border:none;outline:none;font-family:'Outfit',sans-serif;font-size:.87rem;width:190px;background:transparent}
+.notif-btn{width:40px;height:40px;background:#fff;border-radius:11px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;box-shadow:var(--sh);position:relative}
+.notif-dot{position:absolute;top:7px;right:7px;width:8px;height:8px;background:var(--orange);border-radius:50%;border:2px solid #fff}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:24px}
+.stat-card{background:#fff;border-radius:var(--r);padding:20px;box-shadow:var(--sh);transition:transform .2s}
+.stat-card:hover{transform:translateY(-3px)}
+.stat-icon{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:1.35rem;margin-bottom:13px}
+.si-blue{background:var(--blue-pale)}.si-green{background:var(--pale)}.si-orange{background:#fff3e0}.si-purple{background:#f3e5f5}
+.stat-num{font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:700;color:var(--ink);line-height:1}
+.stat-lbl{font-size:.78rem;color:var(--muted);margin-top:3px}
+
+/* ── CARD ── */
+.card{background:#fff;border-radius:var(--r);padding:22px;box-shadow:var(--sh);margin-bottom:22px}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.card-title{font-size:.95rem;font-weight:700;color:var(--navy)}
+
+/* ── FILTER TABS ── */
+.ftabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.ftab{padding:7px 18px;border-radius:50px;border:1.5px solid var(--sand);background:transparent;font-family:'Outfit',sans-serif;font-size:.8rem;font-weight:500;cursor:pointer;transition:all .2s;color:var(--muted)}
+.ftab.active,.ftab:hover{border-color:var(--navy);background:var(--navy);color:#fff}
+
+/* ── FOOD CARDS ── */
+.food-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:18px}
+.food-card{background:var(--cream);border-radius:var(--r);overflow:hidden;transition:all .3s;border:1px solid var(--sand);cursor:pointer}
+.food-card:hover{transform:translateY(-4px);box-shadow:var(--sh);border-color:transparent}
+.fc-img{height:140px;display:flex;align-items:center;justify-content:center;font-size:4rem;position:relative}
+.fc-img.veg{background:linear-gradient(135deg,#e8f5e9,#a5d6a7)}
+.fc-img.nonveg{background:linear-gradient(135deg,#fce4ec,#f48fb1)}
+.fc-img.mixed{background:linear-gradient(135deg,#fff8e1,#ffe082)}
+.fc-badge{position:absolute;top:10px;right:10px;padding:3px 10px;border-radius:20px;font-size:.67rem;font-weight:700;background:#fff}
+.fc-badge.v{color:var(--green)}.fc-badge.nv{color:#c62828}.fc-badge.mx{color:#e65100}
+.fc-body{padding:14px}
+.fc-hotel{font-size:.7rem;color:var(--muted);font-weight:500}
+.fc-name{font-family:'Cormorant Garamond',serif;font-size:1.05rem;font-weight:700;color:var(--ink);margin:3px 0 7px}
+.fc-meta{display:flex;justify-content:space-between;margin-bottom:6px}
+.fc-portions{font-size:.78rem;color:var(--muted)}
+.fc-expire{font-size:.73rem;color:var(--orange);font-weight:600}
+.fc-loc{font-size:.73rem;color:var(--muted);margin-bottom:11px}
+.fc-dist{font-size:.73rem;color:var(--blue);font-weight:600;margin-bottom:10px}
+.claim-btn{width:100%;padding:10px;background:var(--navy);color:#fff;border:none;border-radius:10px;font-family:'Outfit',sans-serif;font-weight:600;font-size:.83rem;cursor:pointer;transition:background .2s}
+.claim-btn:hover{background:var(--blue-mid)}
+.claim-btn:disabled{background:#ccc;cursor:not-allowed}
+
+/* ── BADGE ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 11px;border-radius:20px;font-size:.72rem;font-weight:600}
+.b-confirmed{background:var(--pale);color:var(--green)}
+.b-delivered{background:var(--blue-pale);color:var(--blue)}
+.b-pending{background:#fff3e0;color:#e65100}
+.b-veg{background:var(--pale);color:var(--green)}
+.b-nonveg{background:#fce4ec;color:#c62828}
+.b-mixed{background:#fff8e1;color:#e65100}
+
+/* ── TABLE ── */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:.73rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:9px 13px;border-bottom:2px solid var(--cream)}
+td{padding:13px;border-bottom:1px solid var(--cream);font-size:.84rem;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--cream)}
+
+/* ── GPS TRACKING MAP ── */
+.gps-wrap{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:start}
+.map-container{background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
+.map-header{background:var(--navy);padding:14px 18px;display:flex;align-items:center;justify-content:space-between}
+.map-header-title{color:#fff;font-size:.88rem;font-weight:600;display:flex;align-items:center;gap:8px}
+.live-badge{background:rgba(116,198,157,.2);color:var(--leaf);font-size:.67rem;font-weight:700;padding:3px 10px;border-radius:20px;border:1px solid rgba(116,198,157,.3);display:flex;align-items:center;gap:4px}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--leaf);animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+#ngoTrackMap{width:100%;height:380px;background:linear-gradient(135deg,#b7dfbb,#6cbf9e);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+.map-placeholder{text-align:center;color:var(--forest)}
+.map-placeholder .mp-icon{font-size:3.5rem;margin-bottom:8px}
+.map-placeholder p{font-size:.83rem;opacity:.75;max-width:260px}
+
+/* Rider info card */
+.rider-card{background:var(--navy);border-radius:var(--r);padding:20px;color:#fff}
+.rider-card h3{font-size:.9rem;font-weight:700;margin-bottom:16px;opacity:.75;text-transform:uppercase;letter-spacing:.08em}
+.rider-profile{display:flex;align-items:center;gap:14px;margin-bottom:18px;background:rgba(255,255,255,.08);border-radius:12px;padding:14px}
+.rider-avatar{width:46px;height:46px;background:var(--blue-mid);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:#fff;flex-shrink:0}
+.rider-name{font-size:.95rem;font-weight:600}
+.rider-phone{font-size:.78rem;color:rgba(255,255,255,.6);margin-top:2px}
+.rider-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.rstat{background:rgba(255,255,255,.08);border-radius:11px;padding:12px;text-align:center;border:1px solid rgba(255,255,255,.1)}
+.rstat p{font-size:.65rem;color:rgba(255,255,255,.5);margin-bottom:3px}
+.rstat strong{font-size:.95rem}
+.progress-bar{height:6px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;margin-bottom:7px}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--leaf),#40c880);border-radius:99px;animation:prog 3s ease-in-out infinite alternate}
+@keyframes prog{from{width:55%}to{width:80%}}
+.progress-labels{display:flex;justify-content:space-between;font-size:.65rem;color:rgba(255,255,255,.5)}
+.call-btn{width:100%;padding:11px;background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.2);border-radius:11px;font-family:'Outfit',sans-serif;font-weight:600;font-size:.85rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.call-btn:hover{background:rgba(255,255,255,.2)}
+
+/* ── NOTIF LIST ── */
+.notif-list{display:flex;flex-direction:column;gap:11px}
+.notif-item{display:flex;align-items:flex-start;gap:12px;padding:13px;background:var(--cream);border-radius:12px}
+.notif-ico{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+.ni-green{background:var(--pale)}.ni-blue{background:var(--blue-pale)}.ni-orange{background:#fff3e0}
+.notif-text p{font-size:.84rem;font-weight:500;color:var(--ink)}
+.notif-text span{font-size:.74rem;color:var(--muted)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:28px;right:28px;background:var(--navy);color:#fff;padding:13px 20px;border-radius:12px;font-weight:500;z-index:4000;transform:translateY(80px);opacity:0;transition:all .4s cubic-bezier(.34,1.56,.64,1);box-shadow:0 8px 28px rgba(13,33,55,.3);font-size:.88rem}
+.toast.show{transform:translateY(0);opacity:1}
+
+@media(max-width:1100px){.stats-grid{grid-template-columns:repeat(2,1fr)}.gps-wrap{grid-template-columns:1fr}}
+@media(max-width:900px){.sidebar{transform:translateX(-100%)}.main{margin-left:0}}
+</style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <a class="sb-logo" href="../index.html">
+    <div class="sb-logo-mark">🍽️</div>
+    <span class="sb-logo-text">KindnessTable</span>
+  </a>
+  <span class="sb-section">Menu</span>
+  <button class="nav-item active" onclick="showPage('overview',this)"><span class="ico">📊</span> Overview</button>
+  <button class="nav-item" onclick="showPage('feed',this)"><span class="ico">🍱</span> Available Food</button>
+  <button class="nav-item" onclick="showPage('myclaims',this)"><span class="ico">✅</span> My Claims</button>
+  <button class="nav-item" onclick="showPage('tracking',this)"><span class="ico">📍</span> GPS Tracking</button>
+  <button class="nav-item" onclick="showPage('notifications',this)"><span class="ico">🔔</span> Notifications</button>
+  <span class="sb-section">Account</span>
+  <button class="nav-item" onclick="showPage('profile',this)"><span class="ico">👤</span> Profile</button>
+  <a class="nav-item" href="../php/logout.php"><span class="ico">🚪</span> Logout</a>
+  <div class="sb-bottom">
+    <div class="sb-user">
+      <div class="sb-avatar">C</div>
+      <div class="sb-user-info"><p>Logged in as NGO</p><strong>City Shelter</strong></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<main class="main">
+
+  <!-- ══ OVERVIEW ══ -->
+  <div class="page active" id="page-overview">
+    <div class="topbar">
+      <div class="topbar-left"><h1>NGO Dashboard 🏛️</h1><p>Welcome back, City Shelter!</p></div>
+      <div class="topbar-right">
+        <button class="notif-btn" onclick="showPage('notifications',null)">🔔<span class="notif-dot"></span></button>
+        <button class="btn btn-navy" onclick="showPage('feed',null)">🍱 Browse Food</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon si-blue">🍱</div><div class="stat-num" id="s1">0</div><div class="stat-lbl">Total Claims</div></div>
+      <div class="stat-card"><div class="stat-icon si-green">✅</div><div class="stat-num" id="s2">0</div><div class="stat-lbl">Delivered</div></div>
+      <div class="stat-card"><div class="stat-icon si-orange">👥</div><div class="stat-num" id="s3">0</div><div class="stat-lbl">People Fed</div></div>
+      <div class="stat-card"><div class="stat-icon si-purple">🏨</div><div class="stat-num" id="s4">0</div><div class="stat-lbl">Donor Partners</div></div>
+    </div>
+
+    <!-- Active GPS Delivery Banner -->
+    <div style="background:linear-gradient(135deg,var(--navy),#0d2d4a);border-radius:var(--r);padding:18px 22px;color:#fff;margin-bottom:22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <span style="font-size:.9rem;font-weight:600">📍 Active GPS Delivery</span>
+          <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+        </div>
+        <div style="font-size:.83rem;color:rgba(255,255,255,.65)">Rider Ravi Kumar is on the way with <strong style="color:#fff">Leftover Biryani (40 portions)</strong></div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div style="text-align:center;background:rgba(255,255,255,.08);border-radius:10px;padding:10px 16px">
+          <p style="font-size:.65rem;color:rgba(255,255,255,.5)">ETA</p>
+          <strong style="color:var(--leaf)" id="overviewEta">18:00</strong>
+        </div>
+        <div style="text-align:center;background:rgba(255,255,255,.08);border-radius:10px;padding:10px 16px">
+          <p style="font-size:.65rem;color:rgba(255,255,255,.5)">Distance</p>
+          <strong>1.8 km</strong>
+        </div>
+        <button class="btn btn-sm" style="background:var(--leaf);color:var(--forest)" onclick="showPage('tracking',null)">Track 📍</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:22px">
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">Recent Claims</div><button class="btn btn-sm btn-navy" onclick="showPage('myclaims',null)">View All</button></div>
+        <div id="recentClaims"></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">Quick Actions</div></div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button class="btn btn-navy" style="justify-content:flex-start;border-radius:11px" onclick="showPage('feed',null)">🍱 Browse Available Food</button>
+          <button class="btn btn-ghost" style="justify-content:flex-start;border-radius:11px" onclick="showPage('tracking',null)">📍 Track GPS Deliveries</button>
+          <button class="btn btn-ghost" style="justify-content:flex-start;border-radius:11px" onclick="showPage('myclaims',null)">✅ View My Claims</button>
+          <button class="btn btn-ghost" style="justify-content:flex-start;border-radius:11px" onclick="showPage('notifications',null)">🔔 Notifications</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ FOOD FEED ══ -->
+  <div class="page" id="page-feed">
+    <div class="topbar">
+      <div class="topbar-left"><h1>Available Food 🍱</h1><p>Browse and claim surplus food from donors near you</p></div>
+      <div class="topbar-right">
+        <div class="search-bar"><span>🔍</span><input type="text" placeholder="Search food or donor..." oninput="searchFeed(this.value)"/></div>
+      </div>
+    </div>
+    <div class="ftabs">
+      <button class="ftab active" onclick="filterFeed('all',this)">All</button>
+      <button class="ftab" onclick="filterFeed('veg',this)">🥗 Veg</button>
+      <button class="ftab" onclick="filterFeed('nonveg',this)">🍗 Non-Veg</button>
+      <button class="ftab" onclick="filterFeed('mixed',this)">🍱 Mixed</button>
+    </div>
+    <div class="food-grid" id="foodGrid"></div>
+  </div>
+
+  <!-- ══ MY CLAIMS ══ -->
+  <div class="page" id="page-myclaims">
+    <div class="topbar">
+      <div class="topbar-left"><h1>My Claims ✅</h1><p>All donations your NGO has claimed</p></div>
+      <button class="btn btn-navy" onclick="showPage('feed',null)">+ Claim More Food</button>
+    </div>
+    <div class="card">
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>#</th><th>Food</th><th>Donor</th><th>Portions</th><th>GPS Distance</th><th>Claimed On</th><th>Status</th><th>Track</th></tr></thead>
+          <tbody id="claimsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ GPS TRACKING ══ -->
+  <div class="page" id="page-tracking">
+    <div class="topbar">
+      <div class="topbar-left"><h1>GPS Tracking 📍</h1><p>Track your incoming food delivery live on Google Maps</p></div>
+      <span class="live-badge" style="background:var(--pale);color:var(--green);border:1px solid var(--leaf);padding:6px 14px;border-radius:20px;font-size:.78rem;font-weight:700;display:flex;align-items:center;gap:6px"><span class="live-dot" style="background:var(--green)"></span>LIVE</span>
+    </div>
+
+    <div class="gps-wrap">
+      <!-- MAP -->
+      <div class="map-container">
+        <div class="map-header">
+          <span class="map-header-title">🗺️ Live Rider Location</span>
+          <span class="live-badge"><span class="live-dot"></span>Updating every 10s</span>
+        </div>
+        <div id="ngoTrackMap">
+          <div class="map-placeholder">
+            <div class="mp-icon">🗺️</div>
+            <strong style="font-size:1rem;color:var(--forest)">Google Maps Live View</strong>
+            <p>Add your API key to see the rider moving in real time toward your NGO location</p>
+          </div>
+        </div>
+        <!-- Timeline bar below map -->
+        <div style="padding:16px 18px;border-top:1px solid var(--cream)">
+          <div style="display:flex;align-items:center">
+            <div style="text-align:center;flex:1"><div style="width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 4px;font-size:.8rem">✓</div><div style="font-size:.65rem;font-weight:600;color:var(--muted)">Confirmed</div></div>
+            <div style="flex:1;height:2px;background:var(--green)"></div>
+            <div style="text-align:center;flex:1"><div style="width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 4px;font-size:.8rem">✓</div><div style="font-size:.65rem;font-weight:600;color:var(--muted)">Picked Up</div></div>
+            <div style="flex:1;height:2px;background:var(--green)"></div>
+            <div style="text-align:center;flex:1"><div style="width:28px;height:28px;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 4px;font-size:.8rem;animation:blink 1.4s infinite">📍</div><div style="font-size:.65rem;font-weight:600;color:var(--muted)">In Transit</div></div>
+            <div style="flex:1;height:2px;background:var(--sand)"></div>
+            <div style="text-align:center;flex:1"><div style="width:28px;height:28px;border-radius:50%;background:var(--sand);color:var(--muted);display:flex;align-items:center;justify-content:center;margin:0 auto 4px;font-size:.8rem">📦</div><div style="font-size:.65rem;font-weight:600;color:var(--muted)">Delivered</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIDER INFO -->
+      <div>
+        <div class="rider-card">
+          <h3>Rider Details</h3>
+          <div class="rider-profile">
+            <div class="rider-avatar">🚴</div>
+            <div>
+              <div class="rider-name">Ravi Kumar</div>
+              <div class="rider-phone">+91 90000 12345</div>
+            </div>
+            <button class="btn btn-sm" style="margin-left:auto;background:var(--leaf);color:var(--forest);border-radius:8px" onclick="showToast('📞 Calling Ravi Kumar...')">📞 Call</button>
+          </div>
+          <div class="rider-stats">
+            <div class="rstat"><p>Distance Left</p><strong>1.8 km</strong></div>
+            <div class="rstat"><p>ETA</p><strong style="color:var(--leaf)" id="trackEta">18:00</strong></div>
+            <div class="rstat"><p>Speed</p><strong>22 km/h</strong></div>
+            <div class="rstat"><p>Food</p><strong>Biryani</strong></div>
+          </div>
+          <div style="margin-bottom:14px">
+            <div style="font-size:.72rem;color:rgba(255,255,255,.5);margin-bottom:6px">Delivery Progress</div>
+            <div class="progress-bar"><div class="progress-fill"></div></div>
+            <div class="progress-labels"><span>Picked Up</span><span>In Transit</span><span>Delivered</span></div>
+          </div>
+          <button class="call-btn" onclick="showToast('📍 Opening Google Maps navigation...')">🗺️ Open in Google Maps</button>
+        </div>
+
+        <!-- Route Info -->
+        <div class="card" style="margin-top:18px">
+          <div class="card-hdr"><div class="card-title">🛣️ Route Info</div></div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;gap:10px;padding:11px;background:var(--cream);border-radius:10px">
+              <div style="width:10px;height:10px;border-radius:50%;background:var(--orange);flex-shrink:0"></div>
+              <div><div style="font-size:.73rem;color:var(--muted)">Pickup (Donor)</div><div style="font-size:.85rem;font-weight:600">Grand Palace Hotel, MG Road</div></div>
+            </div>
+            <div style="padding-left:16px;color:var(--muted);font-size:.75rem">↓ 3.2 km via Sayajigunj Road</div>
+            <div style="display:flex;align-items:center;gap:10px;padding:11px;background:var(--cream);border-radius:10px">
+              <div style="width:10px;height:10px;border-radius:50%;background:var(--green);flex-shrink:0"></div>
+              <div><div style="font-size:.73rem;color:var(--muted)">Dropoff (Your NGO)</div><div style="font-size:.85rem;font-weight:600">City Shelter, Alkapuri</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ NOTIFICATIONS ══ -->
+  <div class="page" id="page-notifications">
+    <div class="topbar"><div class="topbar-left"><h1>Notifications 🔔</h1><p>Latest updates and alerts</p></div></div>
+    <div class="card">
+      <div class="notif-list">
+        <div class="notif-item"><div class="notif-ico ni-blue">📍</div><div class="notif-text"><p>GPS Update — Rider Ravi Kumar is <strong>1.8 km away</strong> and arriving in ~18 minutes</p><span>Just now</span></div></div>
+        <div class="notif-item"><div class="notif-ico ni-green">🍱</div><div class="notif-text"><p><strong>New donation!</strong> Grand Palace Hotel posted Biryani — 40 portions near MG Road</p><span>5 minutes ago</span></div></div>
+        <div class="notif-item"><div class="notif-ico ni-orange">🚚</div><div class="notif-text"><p>Delivery confirmed — <strong>Veg Pulao (30 portions)</strong> was delivered successfully!</p><span>1 hour ago</span></div></div>
+        <div class="notif-item"><div class="notif-ico ni-green">✅</div><div class="notif-text"><p>Your claim for <strong>Paneer Masala</strong> was confirmed. Rider assigned.</p><span>3 hours ago</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PROFILE ══ -->
+  <div class="page" id="page-profile">
+    <div class="topbar"><div class="topbar-left"><h1>NGO Profile 👤</h1></div></div>
+    <div class="card" style="max-width:560px">
+      <div class="fg" style="margin-bottom:15px"><label style="display:block;font-size:.8rem;font-weight:600;margin-bottom:5px">NGO Name</label><input type="text" style="width:100%;padding:10px 13px;border:1.5px solid var(--sand);border-radius:10px;font-family:'Outfit',sans-serif;font-size:.88rem;outline:none;background:var(--cream)" placeholder="City Shelter"/></div>
+      <div class="fg" style="margin-bottom:15px"><label style="display:block;font-size:.8rem;font-weight:600;margin-bottom:5px">Email</label><input type="email" style="width:100%;padding:10px 13px;border:1.5px solid var(--sand);border-radius:10px;font-family:'Outfit',sans-serif;font-size:.88rem;outline:none;background:var(--cream)" placeholder="ngo@example.com"/></div>
+      <div class="fg" style="margin-bottom:15px"><label style="display:block;font-size:.8rem;font-weight:600;margin-bottom:5px">Phone</label><input type="tel" style="width:100%;padding:10px 13px;border:1.5px solid var(--sand);border-radius:10px;font-family:'Outfit',sans-serif;font-size:.88rem;outline:none;background:var(--cream)" placeholder="+91 91234 56780"/></div>
+      <div class="fg" style="margin-bottom:15px"><label style="display:block;font-size:.8rem;font-weight:600;margin-bottom:5px">📍 NGO GPS Location (for delivery dropoff)</label>
+        <div style="height:170px;background:var(--warm);border-radius:11px;border:1.5px solid var(--sand);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--muted);font-size:.83rem"><span style="font-size:2rem">🗺️</span><span>Map loads after API key is configured</span></div>
+      </div>
+      <button style="width:100%;padding:13px;background:var(--navy);color:#fff;border:none;border-radius:12px;font-family:'Outfit',sans-serif;font-weight:700;font-size:.93rem;cursor:pointer" onclick="showToast('✅ Profile saved!')">Save Changes</button>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE DATA ─────────────────────────────────
+let feedData = [];
+let myClaims = [];
+let trackMarker;
+let trackingInterval;
+
+// ── PAGE NAVIGATION ──────────────────────────────
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  if (name === 'tracking') {
+    setTimeout(() => initTrackingMap('ngoTrackMap'), 100);
+  }
+}
+
+// ── RENDER FOOD FEED ─────────────────────────────
+function renderFeed(data) {
+  const categoryEmojis = { veg: '🥗', nonveg: '🍗', mixed: '🍱' };
+  
+  if (data.length === 0) {
+    document.getElementById('foodGrid').innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 48px; color: var(--muted);"><h3>No food donations available right now</h3></div>';
+    return;
+  }
+
+  document.getElementById('foodGrid').innerHTML = data.map(d => {
+    const emoji = categoryEmojis[d.category] || '🍱';
+    const portions = d.portions;
+    const expiry = new Date(d.expiry_time);
+    const timeStr = expiry.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const isClaimed = d.status !== 'available';
+    return `
+    <div class="food-card">
+      <div class="fc-img ${d.category}">
+        <span>${emoji}</span>
+        <span class="fc-badge ${d.category==='veg'?'v':d.category==='nonveg'?'nv':'mx'}">${d.category==='veg'?'🌿 Veg':d.category==='nonveg'?'🍗 Non-Veg':'🍱 Mixed'}</span>
+      </div>
+      <div class="fc-body">
+        <div class="fc-hotel">${d.donor_name}</div>
+        <div class="fc-name">${d.food_name}</div>
+        <div class="fc-meta"><span class="fc-portions">👥 ${portions} portions</span><span class="fc-expire">⏱ Expiry: ${timeStr}</span></div>
+        <div class="fc-loc">📍 ${d.pickup_address}</div>
+        <button class="claim-btn" ${isClaimed ? 'disabled' : ''} onclick="claimFood(${d.id},'${d.food_name}',this)">
+          ${isClaimed ? '✅ Claimed' : 'CLAIM + TRACK GPS 📍'}
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterFeed(type, el) {
+  document.querySelectorAll('.ftabs .ftab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderFeed(type==='all' ? feedData : feedData.filter(d=>d.category===type));
+}
+
+function searchFeed(q) {
+  renderFeed(feedData.filter(d=>d.food_name.toLowerCase().includes(q.toLowerCase())||d.donor_name.toLowerCase().includes(q.toLowerCase())));
+}
+
+// ── CLAIM DONATION ────────────────────────────────
+async function claimFood(id, name, btn) {
+  btn.disabled = true;
+  btn.textContent = 'Claiming...';
+  try {
+    const fd = new FormData();
+    fd.append('donation_id', id);
+    const res = await fetch('../php/claim.php', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.success) {
+      showToast(`✅ "${name}" claimed successfully! Delivery arranged.`);
+      btn.textContent = '✅ Claimed';
+      await loadNGODashboard();
+      showPage('myclaims', null);
+    } else {
+      showToast('❌ ' + data.message);
+      btn.disabled = false;
+      btn.textContent = 'CLAIM + TRACK GPS 📍';
+    }
+  } catch(e) {
+    showToast('❌ Server error claiming food.');
+    btn.disabled = false;
+    btn.textContent = 'CLAIM + TRACK GPS 📍';
+  }
+}
+
+// ── RENDER CLAIMS TABLE ──────────────────────────
+function renderClaimsTable() {
+  const tbody = document.getElementById('claimsBody');
+  if (!myClaims.length) { tbody.innerHTML = '<tr><td colspan="8"><div class="empty"><div style="font-size:2.5rem">🍽️</div><h3>No claimed food yet</h3><p>Claim something from the feed!</p></div></td></tr>'; return; }
+  tbody.innerHTML = myClaims.map((c,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>${c.name}</strong></td>
+      <td>${c.donor}</td>
+      <td>👥 ${c.portions} portions</td>
+      <td>📏 ${parseFloat(c.dist).toFixed(1)} km</td>
+      <td>${c.date}</td>
+      <td><span class="badge b-${c.status}">${c.status==='confirmed'?'✅ Confirmed':'📦 Delivered'}</span></td>
+      <td><button class="btn btn-sm btn-navy" onclick="openTrackingFor(${c.delivery_id})">📍 Track</button></td>
+    </tr>`).join('');
+}
+
+function openTrackingFor(deliveryId) {
+  showPage('tracking', null);
+  setTimeout(() => initTrackingMap('ngoTrackMap', deliveryId), 100);
+}
+
+function renderRecentClaims() {
+  const el = document.getElementById('recentClaims');
+  el.innerHTML = myClaims.slice(0,4).map(c=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--cream)">
+      <div><div style="font-size:.86rem;font-weight:600">${c.name}</div><div style="font-size:.75rem;color:var(--muted)">${c.portions} portions · ${c.date}</div></div>
+      <span class="badge b-${c.status}">${c.status}</span>
+    </div>`).join('');
+}
+
+// ── STATS ANIMATION ──────────────────────────────
+function countUp(id,target,sfx=''){let c=0;const t=setInterval(()=>{c=Math.min(c+Math.ceil(target/40),target);document.getElementById(id).textContent=c.toLocaleString()+sfx;if(c>=target)clearInterval(t);},35);}
+
+// ── LOAD NGO DASHBOARD DATA FROM PHP ─────────────
+async function loadNGODashboard() {
+  try {
+    // 1. Fetch stats
+    const statsRes = await fetch('../php/gps.php?action=get_stats');
+    const statsData = await statsRes.json();
+    if (statsData.success) {
+      const s = statsData.data;
+      countUp('s1', s.total_claims || 0);
+      countUp('s2', s.delivered_claims || 0);
+      countUp('s3', s.people_fed || 0);
+      countUp('s4', s.donor_partners || 0);
+    }
+
+    // 2. Fetch live donations feed
+    const feedRes = await fetch('../php/gps.php?action=get_donations');
+    const feedJson = await feedRes.json();
+    if (feedJson.success) {
+      feedData = feedJson.data;
+      renderFeed(feedData);
+    }
+
+    // 3. Fetch NGO claims list
+    const claimsRes = await fetch('../php/gps.php?action=get_ngo_claims');
+    const claimsJson = await claimsRes.json();
+    if (claimsJson.success) {
+      myClaims = claimsJson.data.map(c => ({
+        id: parseInt(c.claim_id),
+        name: c.food_name,
+        donor: c.donor_name,
+        portions: parseInt(c.portions),
+        dist: parseFloat(c.distance_km),
+        date: new Date(c.claimed_at).toLocaleDateString([], { month: 'short', day: 'numeric' }),
+        status: c.delivery_status,
+        delivery_id: c.delivery_id ? parseInt(c.delivery_id) : null,
+        rider_name: c.rider_name,
+        rider_phone: c.rider_phone
+      }));
+      renderClaimsTable();
+      renderRecentClaims();
+
+      // Show/hide active tracking banner
+      const activeClaim = myClaims.find(c => ['assigned', 'picked_up', 'in_transit'].includes(c.status));
+      const banner = document.querySelector('main > .page.active[id="page-overview"] > div[style*="gradient"]');
+      if (activeClaim && activeClaim.delivery_id) {
+        if(banner) banner.style.display = 'flex';
+        const detailsEl = banner.querySelector('div[style*="font-size"]');
+        if(detailsEl) detailsEl.innerHTML = `Rider <strong>${activeClaim.rider_name || 'Ravi Kumar'}</strong> is on the way with <strong>${activeClaim.name} (${activeClaim.portions} portions)</strong>`;
+        setTimeout(() => initTrackingMap('ngoTrackMap', activeClaim.delivery_id), 100);
+      } else {
+        if(banner) banner.style.display = 'none';
+      }
+    }
+  } catch(e) {
+    console.error('Failed to load NGO dashboard data:', e);
+  }
+}
+
+// ── LEAFLET TRACKING MAP ─────────────────────────
+async function initTrackingMap(mapId, targetDeliveryId = null) {
+  let deliveryId = targetDeliveryId;
+  if (!deliveryId) {
+    const activeClaim = myClaims.find(c => ['assigned', 'picked_up', 'in_transit'].includes(c.status));
+    if (!activeClaim) return;
+    deliveryId = activeClaim.delivery_id;
+  }
+
+  const mapContainer = document.getElementById(mapId);
+  if (!mapContainer) return;
+  mapContainer.innerHTML = ''; // Clear placeholder
+
+  try {
+    const res = await fetch(`../php/gps.php?action=get_rider_location&delivery_id=${deliveryId}`);
+    const data = await res.json();
+    if (!data.success) {
+      mapContainer.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted)"><h3>No live tracking details yet.</h3></div>`;
+      return;
+    }
+
+    const { rider, pickup, dropoff, delivery } = data.data;
+
+    // Safe rider fields
+    const riderNameText = (rider && rider.name) ? rider.name : 'Unassigned Rider';
+    const riderPhoneText = (rider && rider.phone) ? rider.phone : 'Not Available';
+    const riderLat = (rider && rider.lat) ? parseFloat(rider.lat) : null;
+    const riderLng = (rider && rider.lng) ? parseFloat(rider.lng) : null;
+
+    // Update UI elements in tracking page
+    const rname = document.querySelector('.rider-name');
+    const rphone = document.querySelector('.rider-phone');
+    if (rname) rname.textContent = riderNameText;
+    if (rphone) rphone.textContent = riderPhoneText;
+
+    const overviewEtas = document.querySelectorAll('#overviewEta');
+    const trackEtas = document.querySelectorAll('#trackEta');
+    const etaStr = (delivery && delivery.eta_minutes !== null) ? delivery.eta_minutes + ' min' : 'Calculating...';
+    overviewEtas.forEach(el => el.textContent = etaStr);
+    trackEtas.forEach(el => el.textContent = etaStr);
+
+    // Init map
+    const map = L.map(mapId).setView([riderLat || pickup.lat, riderLng || pickup.lng], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Markers
+    L.marker([pickup.lat, pickup.lng]).addTo(map).bindPopup('🏨 Pickup: ' + pickup.address);
+    L.marker([dropoff.lat, dropoff.lng]).addTo(map).bindPopup('🏛️ Dropoff: ' + dropoff.address);
+
+    if (riderLat && riderLng) {
+      trackMarker = L.marker([riderLat, riderLng], {
+        icon: L.icon({
+          iconUrl: 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png',
+          iconSize: [32, 32],
+          iconAnchor: [16, 32]
+        })
+      }).addTo(map).bindPopup('🚴 Rider: ' + riderNameText + ' (' + riderPhoneText + ')');
+    }
+
+    // Get Route from OSRM
+    try {
+      const routeRes = await fetch(`https://router.project-osrm.org/route/v1/driving/${pickup.lng},${pickup.lat};${dropoff.lng},${dropoff.lat}?overview=full&geometries=geojson`);
+      const routeData = await routeRes.json();
+      if (routeData.routes && routeData.routes.length > 0) {
+        L.geoJSON(routeData.routes[0].geometry, {
+          style: { color: '#1a3d2b', weight: 4, opacity: 0.8 }
+        }).addTo(map);
+      }
+    } catch(e) {
+      L.polyline([[pickup.lat, pickup.lng], [dropoff.lat, dropoff.lng]], { color: '#1a3d2b', weight: 4 }).addTo(map);
+    }
+
+    // Fit bounds
+    const bounds = L.latLngBounds([[pickup.lat, pickup.lng], [dropoff.lat, dropoff.lng]]);
+    if (riderLat && riderLng) bounds.extend([riderLat, riderLng]);
+    map.fitBounds(bounds, { padding: [15, 15] });
+
+    // Start polling position updates
+    startTrackingPoll(deliveryId);
+
+  } catch(e) {
+    console.error('Failed to load tracking map:', e);
+  }
+}
+
+function startTrackingPoll(deliveryId) {
+  clearInterval(trackingInterval);
+  trackingInterval = setInterval(async () => {
+    try {
+      const res = await fetch(`../php/gps.php?action=get_rider_location&delivery_id=${deliveryId}`);
+      const data = await res.json();
+      if (data.success) {
+        const { rider, delivery } = data.data;
+        if (trackMarker && rider.lat && rider.lng) {
+          trackMarker.setLatLng([rider.lat, rider.lng]);
+        }
+        
+        const overviewEtas = document.querySelectorAll('#overviewEta');
+        const trackEtas = document.querySelectorAll('#trackEta');
+        overviewEtas.forEach(el => el.textContent = delivery.eta_minutes + ' min');
+        trackEtas.forEach(el => el.textContent = delivery.eta_minutes + ' min');
+
+        if (delivery.status === 'delivered') {
+          clearInterval(trackingInterval);
+          showToast('🎉 Food successfully delivered!');
+          loadNGODashboard();
+        }
+      }
+    } catch(e) {
+      console.error(e);
+    }
+  }, 10000);
+}
+
+// ── TOAST ────────────────────────────────────────
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200);}
+
+// ── ON LOAD ──────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  loadNGODashboard();
+});
+</script>
+</body>
+</html>
