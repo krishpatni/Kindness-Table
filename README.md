@@ -2,6 +2,8 @@
 
 A real-time, multi-role web platform connecting surplus food donors (hotels, restaurants, caterers, and individuals) with verified NGOs and volunteer delivery riders using live GPS tracking.
 
+**Live Website:** [https://kindnesstable.great-site.net](https://kindnesstable.great-site.net)
+
 ## Key Features
 
 - **Donor Portal (`pages/donor-dashboard.html`)**: Publish surplus food listings with category (`veg` / `nonveg` / `mixed`), portion counts, expiry countdown, pickup location, and food photo.
@@ -37,12 +39,3 @@ kindness-table/
 ├── assets/                     # Icons, logos, webmanifest
 └── screenshots/                # Application UI previews
 ```
-
-## Team
-
-- **Krish Patni** — Full-Stack Lead & System Architect
-- **Rudra Goswami** — Frontend & UI Integration
-- **Manush Shah** — Quality Assurance & Testing
-- **Rudra Patel** — Database Administration & Documentation
-
-*Parul Institute of Engineering and Technology, Parul University*
