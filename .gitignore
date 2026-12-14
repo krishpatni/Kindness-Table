@@ -22,6 +22,9 @@ TheKindnessTable_3D_Post.png
 TheKindnessTable_Intro_Post.png
 TheKindnessTable_Product_Showcase.png
 TheKindnessTable_Simple_Cover.png
+preview_system.php
+pages/preview.php
+screenshot_*.png
 
 # User uploads (keep folder structure only)
 uploads/*
