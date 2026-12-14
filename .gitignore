@@ -1,0 +1,34 @@
+# Sensitive credentials (do not commit live DB passwords)
+php/config.php
+php/fix_passwords.php
+
+# Temporary & build folders
+video_build/
+__pycache__/
+*.pyc
+{pages,php,database,uploads}/
+Project Report Guidelines/
+
+# Helper scripts & generated media / documents
+*.py
+*.docx
+*.mp4
+*.gif
+kindness_table_3d_concept.jpg
+kindness_table_intro_post.png
+linkedin_post_cover.png
+linkedin_profile_banner.png
+TheKindnessTable_3D_Post.png
+TheKindnessTable_Intro_Post.png
+TheKindnessTable_Product_Showcase.png
+TheKindnessTable_Simple_Cover.png
+
+# User uploads (keep folder structure only)
+uploads/*
+!uploads/.gitkeep
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

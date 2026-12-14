@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Admin Dashboard – Kindness Table</title>
+<!-- Favicons -->
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg"/>
+<link rel="icon" type="image/png" sizes="48x48" href="../assets/favicon-48x48.png"/>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png"/>
+<link rel="shortcut icon" href="../favicon.ico"/>
+<link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png"/>
+<meta name="theme-color" content="#1a3d2b"/>
+
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --ink:#0d1f13;--forest:#1a3d2b;--green:#2d6a4f;--mid:#40916c;
+  --leaf:#74c69d;--pale:#d8f3dc;--cream:#f8f4ec;--warm:#f0e9d6;
+  --sand:#e0d5c0;--orange:#e07b54;--amber:#f4a35a;--white:#fff;
+  --muted:#6b7a6f;--r:16px;--sh:0 8px 32px rgba(13,31,19,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Outfit',sans-serif;background:var(--cream);color:var(--ink);display:flex;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{width:255px;background:var(--forest);min-height:100vh;padding:26px 18px;display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:100}
+.sb-logo{display:flex;align-items:center;gap:10px;margin-bottom:36px;text-decoration:none}
+.sb-logo-mark{width:40px;height:40px;background:rgba(255,255,255,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.25rem}
+.sb-logo-text{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:700;color:#fff}
+.sb-section{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.38);margin:18px 0 6px 12px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:11px;color:rgba(255,255,255,.7);font-size:.88rem;font-weight:500;transition:all .2s;margin-bottom:3px;cursor:pointer;border:none;background:none;width:100%;text-align:left;text-decoration:none}
+.nav-item:hover{background:rgba(255,255,255,.1);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.16);color:#fff;font-weight:600}
+.nav-item .ico{font-size:1.05rem;width:20px;text-align:center}
+.sb-bottom{margin-top:auto}
+.sb-user{background:rgba(255,255,255,.1);border-radius:13px;padding:13px;display:flex;align-items:center;gap:10px}
+.sb-avatar{width:36px;height:36px;background:var(--orange);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.95rem;color:#fff;font-weight:700;flex-shrink:0}
+.sb-user-info p{font-size:.67rem;color:rgba(255,255,255,.55)}
+.sb-user-info strong{font-size:.82rem;color:#fff}
+
+/* ── MAIN ── */
+.main{margin-left:255px;flex:1;padding:28px 32px;min-height:100vh}
+.page{display:none}.page.active{display:block}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:14px}
+.topbar-left h1{font-family:'Cormorant Garamond',serif;font-size:1.75rem;color:var(--forest)}
+.topbar-left p{color:var(--muted);font-size:.87rem;margin-top:2px}
+.topbar-right{display:flex;align-items:center;gap:11px}
+.badge-admin{background:var(--orange);color:#fff;padding:5px 13px;border-radius:50px;font-size:.75rem;font-weight:700;letter-spacing:.05em}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:24px}
+@media(max-width:900px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+.stat-card{background:#fff;border-radius:var(--r);padding:20px;box-shadow:var(--sh);transition:transform .2s}
+.stat-card:hover{transform:translateY(-3px)}
+.stat-icon{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:1.35rem;margin-bottom:13px}
+.si-green{background:var(--pale)}.si-orange{background:#fff3e0}.si-blue{background:#e3f2fd}.si-red{background:#fce4ec}
+.stat-num{font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:700;color:var(--ink);line-height:1}
+.stat-lbl{font-size:.78rem;color:var(--muted);margin-top:3px}
+
+/* ── CARD ── */
+.card{background:#fff;border-radius:var(--r);padding:22px;box-shadow:var(--sh);margin-bottom:22px}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.card-title{font-size:.95rem;font-weight:700;color:var(--forest)}
+.card-sub{font-size:.78rem;color:var(--muted);margin-top:2px}
+
+/* ── TABLE ── */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:.74rem;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;padding:10px 12px;border-bottom:2px solid var(--sand);white-space:nowrap}
+td{padding:11px 12px;font-size:.85rem;border-bottom:1px solid var(--warm);vertical-align:middle}
+tr:hover td{background:var(--cream)}
+.badge{display:inline-block;padding:3px 10px;border-radius:50px;font-size:.72rem;font-weight:700}
+.b-assigned{background:#e3f2fd;color:#1565c0}
+.b-picked{background:#fff3e0;color:#e65100}
+.b-transit{background:#f3e5f5;color:#6a1b9a}
+.b-delivered{background:var(--pale);color:var(--forest)}
+
+/* ── IMPACT EDITOR ── */
+.impact-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+@media(max-width:700px){.impact-grid{grid-template-columns:1fr}}
+.impact-field{display:flex;flex-direction:column;gap:6px}
+.impact-label{font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.impact-input-row{display:flex;align-items:center;gap:10px}
+.impact-emoji{font-size:1.4rem;width:40px;text-align:center}
+.impact-input{flex:1;padding:10px 14px;border:1.5px solid var(--sand);border-radius:10px;font-family:'Outfit',sans-serif;font-size:1rem;font-weight:700;color:var(--ink);background:var(--cream);outline:none;transition:border-color .2s}
+.impact-input:focus{border-color:var(--leaf)}
+
+/* ── BTN ── */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 22px;border-radius:50px;border:none;font-family:'Outfit',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .25s}
+.btn-forest{background:var(--forest);color:#fff}.btn-forest:hover{background:var(--green);transform:translateY(-2px)}
+.btn-orange{background:var(--orange);color:#fff}.btn-orange:hover{background:var(--amber)}
+.btn-ghost{background:var(--warm);color:var(--ink)}.btn-ghost:hover{background:var(--sand)}
+.btn-sm{padding:7px 15px;font-size:.78rem}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--forest);color:#fff;padding:12px 26px;border-radius:50px;font-size:.86rem;font-weight:600;z-index:9999;opacity:0;transition:all .35s;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── REFRESH BADGE ── */
+.refresh-hint{font-size:.74rem;color:var(--muted);font-style:italic}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <a class="sb-logo" href="../index.html">
+    <div class="sb-logo-mark">🍽️</div>
+    <span class="sb-logo-text">KindnessTable</span>
+  </a>
+  <span class="sb-section">Menu</span>
+  <button class="nav-item active" onclick="showPage('deliveries',this)"><span class="ico">🚚</span> All Deliveries</button>
+  <button class="nav-item" onclick="showPage('impact',this)"><span class="ico">✨</span> Impact Metrics</button>
+  <button class="nav-item" onclick="showPage('users',this)"><span class="ico">👥</span> Users Overview</button>
+  <span class="sb-section">Account</span>
+  <a class="nav-item" href="../php/logout.php"><span class="ico">🚪</span> Logout</a>
+  <div class="sb-bottom">
+    <div class="sb-user">
+      <div class="sb-avatar">A</div>
+      <div class="sb-user-info"><p>Administrator</p><strong id="adminName">Admin</strong></div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ══ ALL DELIVERIES ══ -->
+  <div class="page active" id="page-deliveries">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Admin Control Panel 🛡️</h1>
+        <p>Live overview of all deliveries on the platform</p>
+      </div>
+      <div class="topbar-right">
+        <span class="badge-admin">ADMIN</span>
+        <button class="btn btn-forest btn-sm" onclick="loadDeliveries()">🔄 Refresh</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon si-orange">🚚</div><div class="stat-num" id="sTotal">—</div><div class="stat-lbl">Total Deliveries</div></div>
+      <div class="stat-card"><div class="stat-icon si-blue">📦</div><div class="stat-num" id="sActive">—</div><div class="stat-lbl">Active Now</div></div>
+      <div class="stat-card"><div class="stat-icon si-green">✅</div><div class="stat-num" id="sDelivered">—</div><div class="stat-lbl">Completed</div></div>
+      <div class="stat-card"><div class="stat-icon si-red">⏳</div><div class="stat-num" id="sUnassigned">—</div><div class="stat-lbl">Unassigned</div></div>
+    </div>
+
+    <!-- Deliveries Table -->
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title">Active Deliveries Log</div>
+          <div class="card-sub refresh-hint">Auto-refreshes every 30 seconds</div>
+        </div>
+        <input id="filterInput" type="text" placeholder="🔍 Filter by name, status..." oninput="filterTable()" style="padding:8px 14px;border:1.5px solid var(--sand);border-radius:10px;font-family:'Outfit',sans-serif;font-size:.83rem;outline:none;background:var(--cream);min-width:220px"/>
+      </div>
+      <div style="overflow-x:auto">
+        <table id="deliveryTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Food Item</th>
+              <th>Donor</th>
+              <th>NGO</th>
+              <th>Rider</th>
+              <th>Status</th>
+              <th>Pickup Address</th>
+              <th>Dropoff Address</th>
+              <th>Distance</th>
+              <th>ETA</th>
+            </tr>
+          </thead>
+          <tbody id="deliveriesBody">
+            <tr><td colspan="10" style="text-align:center;padding:40px;color:var(--muted)">Loading deliveries...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ IMPACT METRICS EDITOR ══ -->
+  <div class="page" id="page-impact">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Impact Metrics ✨</h1>
+        <p>Edit the statistics displayed on the public landing page</p>
+      </div>
+    </div>
+
+    <div class="card" style="max-width:680px">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title">Landing Page Impact Counts</div>
+          <div class="card-sub">These numbers appear in the hero stats section on the homepage</div>
+        </div>
+      </div>
+      <div class="impact-grid" style="margin-bottom:24px">
+        <div class="impact-field">
+          <label class="impact-label">🍽️ Meals Redistributed</label>
+          <div class="impact-input-row">
+            <span class="impact-emoji">🍽️</span>
+            <input type="number" id="imp_meals" class="impact-input" placeholder="2400" min="0"/>
+          </div>
+        </div>
+        <div class="impact-field">
+          <label class="impact-label">📍 GPS Deliveries Tracked</label>
+          <div class="impact-input-row">
+            <span class="impact-emoji">📍</span>
+            <input type="number" id="imp_gps" class="impact-input" placeholder="1850" min="0"/>
+          </div>
+        </div>
+        <div class="impact-field">
+          <label class="impact-label">🏢 NGO Partners</label>
+          <div class="impact-input-row">
+            <span class="impact-emoji">🏢</span>
+            <input type="number" id="imp_ngo" class="impact-input" placeholder="180" min="0"/>
+          </div>
+        </div>
+        <div class="impact-field">
+          <label class="impact-label">🌿 CO₂ Saved (kg)</label>
+          <div class="impact-input-row">
+            <span class="impact-emoji">🌿</span>
+            <input type="number" id="imp_co2" class="impact-input" placeholder="1200" min="0"/>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <button class="btn btn-forest" onclick="saveImpact()">💾 Save Changes</button>
+        <button class="btn btn-ghost" onclick="loadImpact()">↩️ Reset to Saved</button>
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div class="card" style="max-width:680px">
+      <div class="card-hdr"><div class="card-title">Preview</div></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;text-align:center">
+        <div style="background:var(--pale);border-radius:12px;padding:16px">
+          <div style="font-size:1.5rem;font-weight:700;color:var(--forest)" id="prev_meals">—</div>
+          <div style="font-size:.74rem;color:var(--muted);margin-top:4px">Meals Redistributed</div>
+        </div>
+        <div style="background:#fff3e0;border-radius:12px;padding:16px">
+          <div style="font-size:1.5rem;font-weight:700;color:var(--forest)" id="prev_gps">—</div>
+          <div style="font-size:.74rem;color:var(--muted);margin-top:4px">GPS Deliveries</div>
+        </div>
+        <div style="background:#e3f2fd;border-radius:12px;padding:16px">
+          <div style="font-size:1.5rem;font-weight:700;color:var(--forest)" id="prev_ngo">—</div>
+          <div style="font-size:.74rem;color:var(--muted);margin-top:4px">NGO Partners</div>
+        </div>
+        <div style="background:#e8f5e9;border-radius:12px;padding:16px">
+          <div style="font-size:1.5rem;font-weight:700;color:var(--forest)" id="prev_co2">—</div>
+          <div style="font-size:.74rem;color:var(--muted);margin-top:4px">CO₂ Saved (kg)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ USERS OVERVIEW ══ -->
+  <div class="page" id="page-users">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Users Overview 👥</h1>
+        <p>All registered accounts on the platform</p>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-forest btn-sm" onclick="loadUsers()">🔄 Refresh</button>
+      </div>
+    </div>
+    <div class="card">
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Phone</th>
+              <th>Joined</th>
+            </tr>
+          </thead>
+          <tbody id="usersBody">
+            <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--muted)">Loading users...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── HELPERS ──────────────────────────────────────
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  if (name === 'deliveries') loadDeliveries();
+  if (name === 'impact')     loadImpact();
+  if (name === 'users')      loadUsers();
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+const statusMap = {
+  assigned:   { label: 'Assigned',   cls: 'b-assigned' },
+  picked_up:  { label: 'Picked Up',  cls: 'b-picked' },
+  in_transit: { label: 'In Transit', cls: 'b-transit' },
+  delivered:  { label: 'Delivered',  cls: 'b-delivered' },
+};
+
+// ── LOAD PROFILE ─────────────────────────────────
+async function loadProfile() {
+  try {
+    const res = await fetch('../php/gps.php?action=get_profile');
+    const data = await res.json();
+    if (data.success && data.data) {
+      document.getElementById('adminName').textContent = data.data.name || 'Admin';
+    }
+  } catch(e) {}
+}
+
+// ── DELIVERIES ───────────────────────────────────
+async function loadDeliveries() {
+  try {
+    const res = await fetch('../php/gps.php?action=get_all_deliveries');
+    const data = await res.json();
+
+    if (!data.success) {
+      document.getElementById('deliveriesBody').innerHTML =
+        `<tr><td colspan="10" style="text-align:center;padding:30px;color:red">⚠️ ${data.message}</td></tr>`;
+      return;
+    }
+
+    const rows = data.data || [];
+    let total = rows.length, active = 0, delivered = 0, unassigned = 0;
+
+    if (rows.length === 0) {
+      document.getElementById('deliveriesBody').innerHTML =
+        '<tr><td colspan="10" style="text-align:center;padding:40px;color:var(--muted)">No deliveries found.</td></tr>';
+    } else {
+      document.getElementById('deliveriesBody').innerHTML = rows.map(d => {
+        const st = statusMap[d.status] || { label: d.status, cls: 'b-assigned' };
+        if (d.status === 'delivered') delivered++;
+        else active++;
+        if (!d.rider_name) unassigned++;
+
+        const donorContact = d.donor_phone
+          ? `<a href="tel:${d.donor_phone}" style="color:var(--forest);text-decoration:none" title="Call Donor">${d.donor_name || 'Donor'}<br><span style="font-size:0.75rem;color:var(--muted)">📞 ${d.donor_phone}</span></a>`
+          : (d.donor_name || '—');
+
+        const ngoContact = d.ngo_phone
+          ? `<a href="tel:${d.ngo_phone}" style="color:var(--forest);text-decoration:none" title="Call NGO">${d.ngo_name || 'NGO'}<br><span style="font-size:0.75rem;color:var(--muted)">📞 ${d.ngo_phone}</span></a>`
+          : (d.ngo_name || '—');
+
+        const riderContact = d.rider_name
+          ? (d.rider_phone ? `<a href="tel:${d.rider_phone}" style="color:var(--forest);text-decoration:none" title="Call Rider">${d.rider_name}<br><span style="font-size:0.75rem;color:var(--muted)">📞 ${d.rider_phone}</span></a>` : d.rider_name)
+          : '<span style="color:var(--muted);font-style:italic">Unassigned</span>';
+
+        return `<tr>
+          <td><strong>#${d.id}</strong></td>
+          <td><strong>${d.food_name || '—'}</strong><br><span style="font-size:0.75rem;color:var(--muted)">${d.portions || 0} portions</span></td>
+          <td>${donorContact}</td>
+          <td>${ngoContact}</td>
+          <td>${riderContact}</td>
+          <td><span class="badge ${st.cls}">${st.label}</span></td>
+          <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${d.pickup_address || ''}">${d.pickup_address || '—'}</td>
+          <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${d.dropoff_address || ''}">${d.dropoff_address || '—'}</td>
+          <td>${d.distance_km ? d.distance_km + ' km' : '—'}</td>
+          <td>${d.eta_minutes ? d.eta_minutes + ' min' : '—'}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    document.getElementById('sTotal').textContent      = total;
+    document.getElementById('sActive').textContent     = active;
+    document.getElementById('sDelivered').textContent  = delivered;
+    document.getElementById('sUnassigned').textContent = unassigned;
+
+  } catch(e) {
+    console.error(e);
+    document.getElementById('deliveriesBody').innerHTML =
+      '<tr><td colspan="10" style="text-align:center;padding:30px;color:red">⚠️ Failed to load deliveries.</td></tr>';
+  }
+}
+
+function filterTable() {
+  const q = document.getElementById('filterInput').value.toLowerCase();
+  document.querySelectorAll('#deliveryTable tbody tr').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+// ── IMPACT METRICS ───────────────────────────────
+async function loadImpact() {
+  try {
+    const res = await fetch('../php/gps.php?action=get_settings');
+    const data = await res.json();
+    if (data.success && data.data) {
+      const s = data.data;
+      document.getElementById('imp_meals').value = s.meals_redistributed || '';
+      document.getElementById('imp_gps').value   = s.gps_deliveries      || '';
+      document.getElementById('imp_ngo').value   = s.ngo_partners         || '';
+      document.getElementById('imp_co2').value   = s.co2_saved            || '';
+      updatePreview(s);
+    }
+  } catch(e) { console.error(e); }
+}
+
+function updatePreview(s) {
+  document.getElementById('prev_meals').textContent = (s.meals_redistributed || '—') + '+';
+  document.getElementById('prev_gps').textContent   = (s.gps_deliveries      || '—') + '+';
+  document.getElementById('prev_ngo').textContent   = (s.ngo_partners        || '—') + '+';
+  document.getElementById('prev_co2').textContent   = (s.co2_saved           || '—') + 'kg';
+}
+
+// Live preview on typing
+['imp_meals','imp_gps','imp_ngo','imp_co2'].forEach(id => {
+  document.getElementById(id)?.addEventListener('input', () => {
+    updatePreview({
+      meals_redistributed: document.getElementById('imp_meals').value,
+      gps_deliveries:      document.getElementById('imp_gps').value,
+      ngo_partners:        document.getElementById('imp_ngo').value,
+      co2_saved:           document.getElementById('imp_co2').value,
+    });
+  });
+});
+
+async function saveImpact() {
+  const fd = new FormData();
+  fd.append('meals_redistributed', document.getElementById('imp_meals').value);
+  fd.append('gps_deliveries',      document.getElementById('imp_gps').value);
+  fd.append('ngo_partners',        document.getElementById('imp_ngo').value);
+  fd.append('co2_saved',           document.getElementById('imp_co2').value);
+
+  try {
+    const res = await fetch('../php/gps.php?action=update_settings', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.success) {
+      showToast('✅ Impact metrics saved! Landing page is updated.');
+    } else {
+      showToast('❌ ' + data.message);
+    }
+  } catch(e) {
+    showToast('❌ Failed to save settings.');
+  }
+}
+
+// ── USERS ────────────────────────────────────────
+async function loadUsers() {
+  try {
+    const res = await fetch('../php/gps.php?action=get_all_users');
+    const data = await res.json();
+
+    if (!data.success || !Array.isArray(data.data)) {
+      document.getElementById('usersBody').innerHTML =
+        '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--muted)">No users data available.</td></tr>';
+      return;
+    }
+
+    const roleColors = { donor: '#e3f2fd', ngo: '#f3e5f5', delivery: '#fff3e0', admin: '#fce4ec' };
+    const roleTextColors = { donor: '#1565c0', ngo: '#6a1b9a', delivery: '#e65100', admin: '#c62828' };
+
+    document.getElementById('usersBody').innerHTML = data.data.map(u => {
+      const phoneHtml = u.phone
+        ? `<a href="tel:${u.phone}" style="color:var(--forest);text-decoration:none;font-weight:600">📞 ${u.phone}</a>`
+        : '—';
+      return `
+      <tr>
+        <td><strong>#${u.id}</strong></td>
+        <td>${u.name}</td>
+        <td>${u.email}</td>
+        <td><span class="badge" style="background:${roleColors[u.role]||'#eee'};color:${roleTextColors[u.role]||'#333'}">${u.role}</span></td>
+        <td>${phoneHtml}</td>
+        <td style="color:var(--muted);font-size:.8rem">${u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</td>
+      </tr>
+      `;
+    }).join('');
+  } catch(e) {
+    document.getElementById('usersBody').innerHTML =
+      '<tr><td colspan="6" style="text-align:center;padding:30px;color:red">⚠️ Failed to load users.</td></tr>';
+  }
+}
+
+// ── INIT ─────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  loadProfile();
+  loadDeliveries();
+
+  // Auto-refresh every 20 seconds
+  setInterval(() => {
+    const active = document.querySelector('.page.active');
+    if (active && active.id === 'page-deliveries') loadDeliveries();
+    if (active && active.id === 'page-users') loadUsers();
+  }, 20000);
+
+  // Refresh immediately when user returns to this tab
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      const active = document.querySelector('.page.active');
+      if (active && active.id === 'page-deliveries') loadDeliveries();
+      if (active && active.id === 'page-users') loadUsers();
+    }
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "name": "Kindness Table - Food Waste Management System",
+  "short_name": "KindnessTable",
+  "description": "Connecting surplus food with NGOs using real-time GPS tracking.",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#f8f4ec",
+  "theme_color": "#1b4332",
+  "icons": [
+    {
+      "src": "/assets/favicon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/favicon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/favicon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
